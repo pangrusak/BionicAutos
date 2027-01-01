@@ -41,7 +41,32 @@ const toggle3d=document.querySelector('#toggle3d'),scene3dHost=document.querySel
 toggle3d.addEventListener('click',async()=>{scene3dActive=!scene3dActive;canvas.hidden=scene3dActive;scene3dHost.hidden=!scene3dActive;toggle3d.textContent=scene3dActive?'Return to 2D view':'Open 3D view';if(scene3dActive){try{if(!scene3d)scene3d=createScene3D(scene3dHost);play3d.disabled=false;reset3d.disabled=false;scene3dStatus.textContent=(cadModel?.parts?.some(p=>p.positions?.length)?'Field STEP · ':'Approximate field · ')+(robotCad?.parts?.length?(robotCad.format==='glb'?'Robot GLB · ':'Robot STEP · ')+robotCad.partCount+' components':'robot proxy');draw()}catch(error){scene3dActive=false;canvas.hidden=false;scene3dHost.hidden=true;scene3dStatus.textContent='3D initialization failed: '+error.message}}else{scene3d?.pause();play3d.textContent='Play route';scene3dStatus.textContent='2D planner active'}});
 play3d.addEventListener('click',()=>{if(!scene3d)return;if(play3d.textContent==='Play route'){scene3d.play();play3d.textContent='Pause route'}else{scene3d.pause();play3d.textContent='Play route'}});
 reset3d.addEventListener('click',()=>scene3d?.resetCamera());
-canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),F=field(),scale=F.length/r.width,x=clamp((e.clientX-r.left)*scale,0,F.length),y=clamp((e.clientY-r.top)*scale,0,F.width),q=flip({x,y});if(tool.value==='start')start=q;else points.push(q);draw()});
+let waypointDrag=null,suppressCanvasClick=false;
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  const r=canvas.getBoundingClientRect(),F=field(),scale=F.length/r.width,px=e.clientX-r.left,py=e.clientY-r.top;
+  const candidates=[];
+  if(start)candidates.push({type:'start',index:0,point:start});
+  points.forEach((point,index)=>candidates.push({type:'point',index,point}));
+  let nearest=null,best=.24;
+  for(const candidate of candidates){const p=xy(candidate.point),distance=Math.hypot((p[0]-px),(p[1]-py))/scale;if(distance<best){best=distance;nearest=candidate}}
+  if(nearest){waypointDrag={...nearest,moved:false,pointerId:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';e.preventDefault()}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(!waypointDrag||waypointDrag.pointerId!==e.pointerId)return;
+  const r=canvas.getBoundingClientRect(),F=field(),scale=F.length/r.width;
+  const displayed={x:clamp((e.clientX-r.left)*scale,0,F.length),y:clamp((e.clientY-r.top)*scale,0,F.width)};
+  const q=flip(displayed);
+  if(waypointDrag.type==='start')start=q;else points[waypointDrag.index]=q;
+  waypointDrag.moved=true;draw();
+});
+function finishWaypointDrag(e){
+  if(!waypointDrag||waypointDrag.pointerId!==e.pointerId)return;
+  suppressCanvasClick=waypointDrag.moved;waypointDrag=null;canvas.style.cursor=tool.value==='start'?'cell':'grab';
+}
+canvas.addEventListener('pointerup',finishWaypointDrag);
+canvas.addEventListener('pointercancel',finishWaypointDrag);
+canvas.addEventListener('click',e=>{if(suppressCanvasClick){suppressCanvasClick=false;return}const r=canvas.getBoundingClientRect(),F=field(),scale=F.length/r.width,x=clamp((e.clientX-r.left)*scale,0,F.length),y=clamp((e.clientY-r.top)*scale,0,F.width),q=flip({x,y});if(tool.value==='start')start=q;else points.push(q);draw()});
 document.querySelector('#undo').addEventListener('click',()=>{points.pop();draw()});document.querySelector('#clear').addEventListener('click',()=>{points=[];start=null;draw()});alliance.addEventListener('change',draw);tool.addEventListener('change',()=>canvas.style.cursor=tool.value==='start'?'cell':'crosshair');document.querySelector('#reloadProfile').addEventListener('click',()=>{readProfile();draw()});document.querySelector('#intakeDeployed').addEventListener('change',e=>{intakeDeployed=e.target.checked;draw()});window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){readProfile();draw()}if(e.key==='bionicautos.fieldCad.version')loadFieldCad().then(m=>{cadModel=m;draw()}).catch(console.error)});window.addEventListener('pageshow',()=>loadFieldCad().then(m=>{cadModel=m;draw()}).catch(console.error));readProfile();loadFieldCad().then(m=>{cadModel=m;draw()}).catch(e=>console.warn('CAD geometry unavailable',e));loadRobotCad().then(m=>{robotCad=m;draw()}).catch(e=>console.warn('Robot CAD unavailable',e));new ResizeObserver(dims).observe(canvas);dims();
 function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 document.querySelector('#exportTrajectory').addEventListener('click',()=>{if(!lastPlan)return;downloadFile('bionicautos-trajectory.csv',trajectoryCsv(lastPlan,v(),model().field),'text/csv;charset=utf-8')});
