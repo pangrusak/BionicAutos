@@ -113,3 +113,15 @@ test('selects the correct official field dimensions and perimeter coordinates',(
   assert.ok(Math.abs((blueHub.x+blueHub.w/2)-4.61)<0.02);
   assert.ok(Math.abs((redHub.x+redHub.w/2)-11.90)<0.02);
 });
+
+test('exports center and custom field origins without changing planner coordinates',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4}]});
+  const field=getFieldModel('welded').field;
+  const center=trajectoryCsv(result,{fieldOrigin:'center'},field).split('\n')[1].split(',');
+  assert.ok(Math.abs(Number(center[1])-(1.2-field.length/2))<1e-5);
+  assert.ok(Math.abs(Number(center[2])-(4-field.width/2))<1e-5);
+  const custom=trajectoryCsv(result,{fieldOrigin:'custom',fieldOriginOffsetXM:1,fieldOriginOffsetYM:2},field).split('\n')[1].split(',');
+  assert.ok(Math.abs(Number(custom[1])-0.2)<1e-5);
+  assert.ok(Math.abs(Number(custom[2])-2)<1e-5);
+  assert.throws(()=>trajectoryCsv(result,{fieldOrigin:'custom'},field));
+});
