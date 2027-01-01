@@ -13,10 +13,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test planner-core.test.mjs
+      - run: node --test planner-core.test.mjs robot-code-parser.test.mjs
       - run: node --input-type=module --check < planner-core.mjs
       - run: node --input-type=module --check < rebuilt.js
       - run: node --input-type=module --check < integrations.js
+      - run: node --input-type=module --check < robot-code-parser.mjs
       - run: node --input-type=module --check < cad-import-worker.js
       - run: node --input-type=module --check < field-geometry.mjs
       - run: node --check settings.js
