@@ -32,7 +32,7 @@ test('detects a robot footprint extending beyond the field boundary',()=>{
 });
 
 test('does not invent travel time when acceleration data is absent',()=>{
-  const config={...baseConfig,maxAccelerationMps2:undefined,pathMaxAccelMps2:undefined,maxDecelerationMps2:undefined,pathMaxDecelMps2:undefined};
+  const config={...baseConfig,maxAccelerationMps2:undefined,pathMaxAccelMps2:undefined,maxDecelerationMps2:undefined,pathMaxDecelMps2:undefined,wheelCoF:undefined,cgHeightM:undefined,wheelbaseM:undefined,trackWidthM:undefined,maxCentripetalAccelMps2:undefined};
   const result=planRoute({config,points:[{x:1.2,y:4},{x:2.4,y:4}]});
   assert.equal(result.motion.time,null);
   assert.ok(result.warnings.some(w=>w.includes('Acceleration missing')));
