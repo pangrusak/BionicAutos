@@ -100,12 +100,13 @@ function speedCaps(samples,v,limits) {
   const omega=positive(v.pathMaxAngularSpeedRadS)||positive(v.maxAngularSpeedRadS)||Infinity;
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
   const radius=moduleRadius(v),swerve=v.driveType==='swerve';
-  for(const p of samples){let cap=speedCap,k=Math.abs(p.curvature);if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/Math.hypot(1,k*radius))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
+  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/Math.hypot(1,k*radius))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
   const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel;
   const speeds=samples.map(p=>p.speedLimit);speeds[0]=0;speeds[n-1]=0;
+  if(!Number.isFinite(accel)||!Number.isFinite(decel)||Math.max(...speeds)<=1e-6)return {time:null,peak:Math.max(...speeds),maxAlpha:0};
   for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s;speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i-1]**2+2*accel*ds)))}
   for(let i=n-2;i>=0;i--){const ds=samples[i+1].s-samples[i].s;speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i+1]**2+2*decel*ds)))}
   let time=0,maxAlpha=0;
@@ -123,6 +124,7 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if(!positive(config.wheelCoF))warnings.push('Wheel-carpet friction missing: traction limit unavailable.');
   if(!limits.accel)warnings.push('Acceleration missing: enter measured acceleration or motor specifications.');
   if(!positive(config.measuredMaxSpeedMps))warnings.push('Speed uses theoretical no-load motor speed. Measure speed on carpet.');
+  if(!positive(config.pathMaxSpeedMps)&&!positive(config.measuredMaxSpeedMps)&&!(positive(config.motorFreeRpm)&&positive(config.driveReduction)&&positive(config.wheelDiameterM)))warnings.push('Speed limit missing: route timing cannot be calculated.');
   if(!collision.clear)warnings.push('The configured robot footprint intersects a field obstacle or field boundary.');
   if(intakeDeployed&&!positive(config.intakeDeployedLengthM))warnings.push('Intake marked deployed but extension length is missing.');
   if(positive(config.intakeDeployTimeS))warnings.push('Intake deployment time is not scheduled; add mechanism actions before treating total time as complete.');
