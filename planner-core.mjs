@@ -95,7 +95,7 @@ function driveLimits(v) {
     motorA=force/mass*Math.min(1,loadedVoltage/nominal);
     const inertia=positive(v.momentInertiaKgM2),lever=moduleRadius(v);if(inertia&&lever)motorYawAlpha=mass*motorA*lever*0.7/inertia;
   }
-  const candidates=[tractionA,tipA,motorA,measuredA].filter(x=>x&&Number.isFinite(x));
+  const candidates=[tractionA,tipA,motorA,measuredA].filter(x=>x!==null&&Number.isFinite(x));
   return {mass,tractionA,tipA,motorA,motorYawAlpha,accel:candidates.length?Math.min(...candidates):null,estimatedCurrent,loadedVoltage};
 }
 function speedCaps(samples,v,limits,robot) {
@@ -104,7 +104,7 @@ function speedCaps(samples,v,limits,robot) {
   const speedCap=Math.min(positive(v.pathMaxSpeedMps)||Infinity,measured||theoretical||Infinity);
   const omega=positive(v.pathMaxAngularSpeedRadS)||positive(v.maxAngularSpeedRadS)||Infinity;
   const configuredAlpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
-  const alpha=Math.min(configuredAlpha,limits.motorYawAlpha||Infinity);
+  const alpha=Math.min(configuredAlpha,limits.motorYawAlpha??Infinity);
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
   const radius=moduleRadius(v),positions=modulePositions(v),swerve=v.driveType==='swerve';
   const steerRpm=positive(v.steerFreeRpm),steerRatio=positive(v.steerReduction),steerOmega=steerRpm&&steerRatio?steerRpm/steerRatio*2*Math.PI/60:null;
@@ -112,7 +112,7 @@ function speedCaps(samples,v,limits,robot) {
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
-  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel,alpha=Math.min(positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha||Infinity);
+  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel,alpha=Math.min(positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha??Infinity);
   const speeds=samples.map(p=>p.speedLimit);speeds[0]=0;speeds[n-1]=0;
   if(!Number.isFinite(accel)||!Number.isFinite(decel)||Math.max(...speeds)<=1e-6)return {time:null,peak:Math.max(...speeds),maxAlpha:0};
   for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s,k=Math.max(Math.abs(samples[i].curvature),Math.abs(samples[i-1].curvature)),a=Math.min(accel,k>1e-6?alpha/k:Infinity);speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i-1]**2+2*a*ds)))}
@@ -138,8 +138,8 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if(collision.terrain.some(x=>x.includes('underpass')))warnings.push('Route passes beneath a TRENCH using the configured robot height and width clearance.');
   if(intakeDeployed&&!positive(config.intakeDeployedLengthM))warnings.push('Intake marked deployed but extension length is missing.');
   if(positive(config.intakeDeployTimeS))warnings.push('Intake deployment time is not scheduled; add mechanism actions before treating total time as complete.');
-  const maxAlpha=positive(config.pathMaxAngularAccelRadS2)||positive(config.maxAngularAccelRadS2);
-  if(maxAlpha&&motion.maxAlpha>maxAlpha*1.05)warnings.push('Generated angular acceleration exceeds the configured limit; reduce speed or smooth the route.');
+  const maxAlpha=Math.min(positive(config.pathMaxAngularAccelRadS2)||positive(config.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha??Infinity);
+  if(Number.isFinite(maxAlpha)&&motion.maxAlpha>maxAlpha*1.05)warnings.push('Generated angular acceleration exceeds the configured limit; reduce speed or smooth the route.');
   return {valid:true,points:geometry.samples,routeLength:geometry.length,robot,collision,motion,limits,warnings,
     stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain}};
 }
