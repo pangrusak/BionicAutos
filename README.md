@@ -11,7 +11,7 @@ Team 4909's FRC autonomous route-planning workspace.
 - Curvature-based limits for centripetal acceleration and angular speed, plus swerve module-speed constraints from configured module geometry.
 - Forward/backward velocity parameterization using acceleration and braking limits.
 - Conservative collision inflation from pose standard deviations, heading uncertainty, camera latency, and control-loop period.
-- Collision-gated CSV export of sampled timed states (field X/Y in meters, heading, speed, curvature, and angular velocity).
+- Collision-gated CSV export of sampled timed states (field X/Y in meters, heading, speed, curvature, and angular velocity), with FIRST, center, or configured custom coordinate origin.
 - Simplified motor-force, current-limit, battery-sag, friction, and center-of-gravity tipping estimates when the necessary configuration values are supplied.
 - Preserved 2025 REEFSCAPE replay at [reefscape.html](./reefscape.html).
 
