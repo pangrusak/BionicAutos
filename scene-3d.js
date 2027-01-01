@@ -13,7 +13,7 @@ export function createScene3D(container){
   const hemi=new THREE.HemisphereLight('#e9f4e5','#273329',2.0);scene.add(hemi);
   const sun=new THREE.DirectionalLight('#fff1d7',2.6);sun.position.set(-8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
   const root=new THREE.Group();scene.add(root);
-  let width=8.07,length=16.54,route=[],robotMesh=null,routeLine=null,fieldCad=null,playing=false,playhead=0,lastFrame=0,raf=0;
+  let width=8.07,length=16.54,route=[],robotMesh=null,routeLine=null,fieldCad=null,robotCadSource=null,robotCadGroup=new THREE.Group(),playing=false,playhead=0,lastFrame=0,raf=0;\n  scene.add(robotCadGroup);
   let yaw=-.72,pitch=.83,distance=19,target=new THREE.Vector3(length/2,0,width/2),drag=null;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material.floor);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;root.add(floor);
   const grid=new THREE.GridHelper(20,40,'#526052','#526052');grid.position.y=.012;root.add(grid);
@@ -30,7 +30,8 @@ export function createScene3D(container){
   function buildRobot(robot){if(robotMesh){root.remove(robotMesh);robotMesh.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}if(!robot)return;robotMesh=new THREE.Group();const halfW=robot.halfW||.42,front=robot.frontHalf||.42,rear=robot.rearHalf||.42,w=halfW*2,l=front+rear;const chassis=new THREE.Mesh(new THREE.BoxGeometry(l,.23,w),material.robot);chassis.position.set((front-rear)/2,.20,0);chassis.castShadow=true;robotMesh.add(chassis);const bumper=new THREE.Mesh(new THREE.BoxGeometry(l+.12,.12,w+.12),new THREE.MeshStandardMaterial({color:'#d6ddd3',transparent:true,opacity:.4}));bumper.position.y=.12;robotMesh.add(bumper);for(const x of [-l*.36,l*.36])for(const z of [-w*.38,w*.38]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.055,16),mat('#202820'));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.06,z);robotMesh.add(wheel)}root.add(robotMesh)}
 
   function buildRobotCad(model){
-    robotMesh=new THREE.Group();
+    if(model===robotCadSource)return;
+    clearGroup(robotCadGroup);robotCadSource=model;robotMesh=robotCadGroup;
     const palette=['#91ce6d','#aab6a4','#7c9180','#c0a96b','#879ca8','#6d7c70'];
     for(let i=0;i<(model?.parts||[]).length;i++){
       const part=model.parts[i];if(part.visible===false||!part.positions||part.positions.length<9)continue;
@@ -40,11 +41,10 @@ export function createScene3D(container){
       geo.computeVertexNormals();
       const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:palette[i%palette.length],roughness:.72,metalness:.12,side:THREE.DoubleSide}));
       mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.componentName=part.name;
-      robotMesh.add(mesh);
+      robotCadGroup.add(mesh);
     }
-    root.add(robotMesh);
   }
-  async function rebuild(state){clearGroup(root);length=state.field?.length||length;width=state.field?.width||width;rebuildFloor();if(state.cadModel?.parts?.some(p=>p.positions?.length>0))buildCad(state.cadModel);else buildFallback(state.obstacles);route=state.route||[];buildRoute();if(state.robotCad?.parts?.length)buildRobotCad(state.robotCad);else buildRobot(state.robot);if(state.start&&robotMesh){robotMesh.position.set(state.start.x,0,state.start.y);robotMesh.rotation.y=-(state.route?.[0]?.heading||0)}target.set(length/2,0,width/2);distance=Math.max(length,width)*1.15;updateCamera()}
+  async function rebuild(state){clearGroup(root);length=state.field?.length||length;width=state.field?.width||width;rebuildFloor();if(state.cadModel?.parts?.some(p=>p.positions?.length>0))buildCad(state.cadModel);else buildFallback(state.obstacles);route=state.route||[];buildRoute();if(state.robotCad?.parts?.length)buildRobotCad(state.robotCad);else{robotCadSource=null;clearGroup(robotCadGroup);buildRobot(state.robot);}if(state.start&&robotMesh){robotMesh.position.set(state.start.x,0,state.start.y);robotMesh.rotation.y=-(state.route?.[0]?.heading||0)}target.set(length/2,0,width/2);distance=Math.max(length,width)*1.15;updateCamera()}
   function animate(now){raf=requestAnimationFrame(animate);const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;if(playing&&route.length>1){playhead=(playhead+dt*.65)%1;const i=playhead*(route.length-1),a=Math.floor(i),b=Math.min(route.length-1,a+1),t=i-a,p=route[a],q=route[b];if(robotMesh){robotMesh.position.set(p.x+(q.x-p.x)*t,0,p.y+(q.y-p.y)*t);robotMesh.rotation.y=-Math.atan2(q.y-p.y,q.x-p.x)}}renderer.render(scene,camera)}
   renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
   renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};if(e.buttons===2||e.shiftKey){target.x-=dx*.008*distance;target.z+=dy*.008*distance}else{yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.12,1.48)}updateCamera()});
@@ -52,6 +52,6 @@ export function createScene3D(container){
   renderer.domElement.addEventListener('wheel',e=>{distance=clamp(distance*Math.exp(e.deltaY*.001),2,90);updateCamera()},{passive:true});
   renderer.domElement.addEventListener('dblclick',()=>{yaw=-.72;pitch=.83;distance=Math.max(length,width)*1.15;target.set(length/2,0,width/2);updateCamera()});
   renderer.domElement.style.touchAction='none';renderer.domElement.setAttribute('aria-label','Interactive three dimensional field viewer. Drag to orbit, shift-drag or right-drag to pan, scroll to zoom.');
-  const api={async update(state){await rebuild(state)},play(){playing=true},pause(){playing=false},reset(){playhead=0;if(robotMesh&&route[0])robotMesh.position.set(route[0].x,0,route[0].y)},resetCamera(){yaw=-.72;pitch=.83;distance=Math.max(length,width)*1.15;target.set(length/2,0,width/2);updateCamera()},dispose(){cancelAnimationFrame(raf);resizeObserver.disconnect();renderer.dispose();clearGroup(root)}};
+  const api={async update(state){await rebuild(state)},play(){playing=true},pause(){playing=false},reset(){playhead=0;if(robotMesh&&route[0])robotMesh.position.set(route[0].x,0,route[0].y)},resetCamera(){yaw=-.72;pitch=.83;distance=Math.max(length,width)*1.15;target.set(length/2,0,width/2);updateCamera()},dispose(){cancelAnimationFrame(raf);resizeObserver.disconnect();renderer.dispose();clearGroup(root);clearGroup(robotCadGroup)}};
   api.update({field:{length,width},obstacles:[]});raf=requestAnimationFrame(animate);return api;
 }
