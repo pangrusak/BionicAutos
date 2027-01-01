@@ -28,7 +28,23 @@ export function createScene3D(container){
   function buildCad(model){for(const part of model?.parts||[]){if(!part.positions||part.positions.length<9)continue;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(part.positions,3));if(part.indices?.length)geo.setIndex(new THREE.BufferAttribute(part.indices,1));geo.computeVertexNormals();const tint=part.category==='field'?'#9aa398':part.category==='bump'?'#b6a34f':part.category==='trench'?'#56675c':part.category==='hub'?'#7e8980':'#718277';const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:tint,roughness:.78,metalness:.06,side:THREE.DoubleSide}));m.castShadow=true;m.receiveShadow=true;root.add(m)}}
   function buildRoute(){if(routeLine){root.remove(routeLine);routeLine.geometry.dispose();routeLine.material.dispose();routeLine=null}if(route.length<2)return;const points=route.map(p=>new THREE.Vector3(p.x,.09,p.y));routeLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:'#8fce69',linewidth:3}));root.add(routeLine)}
   function buildRobot(robot){if(robotMesh){root.remove(robotMesh);robotMesh.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}if(!robot)return;robotMesh=new THREE.Group();const halfW=robot.halfW||.42,front=robot.frontHalf||.42,rear=robot.rearHalf||.42,w=halfW*2,l=front+rear;const chassis=new THREE.Mesh(new THREE.BoxGeometry(l,.23,w),material.robot);chassis.position.set((front-rear)/2,.20,0);chassis.castShadow=true;robotMesh.add(chassis);const bumper=new THREE.Mesh(new THREE.BoxGeometry(l+.12,.12,w+.12),new THREE.MeshStandardMaterial({color:'#d6ddd3',transparent:true,opacity:.4}));bumper.position.y=.12;robotMesh.add(bumper);for(const x of [-l*.36,l*.36])for(const z of [-w*.38,w*.38]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.055,16),mat('#202820'));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.06,z);robotMesh.add(wheel)}root.add(robotMesh)}
-  async function rebuild(state){clearGroup(root);length=state.field?.length||length;width=state.field?.width||width;rebuildFloor();if(state.cadModel?.parts?.some(p=>p.positions?.length>0))buildCad(state.cadModel);else buildFallback(state.obstacles);route=state.route||[];buildRoute();buildRobot(state.robot);if(state.start&&robotMesh){robotMesh.position.set(state.start.x,0,state.start.y);robotMesh.rotation.y=-(state.route?.[0]?.heading||0)}target.set(length/2,0,width/2);distance=Math.max(length,width)*1.15;updateCamera()}
+
+  function buildRobotCad(model){
+    robotMesh=new THREE.Group();
+    const palette=['#91ce6d','#aab6a4','#7c9180','#c0a96b','#879ca8','#6d7c70'];
+    for(let i=0;i<(model?.parts||[]).length;i++){
+      const part=model.parts[i];if(part.visible===false||!part.positions||part.positions.length<9)continue;
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(part.positions,3));
+      if(part.indices?.length)geo.setIndex(new THREE.BufferAttribute(part.indices,1));
+      geo.computeVertexNormals();
+      const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:palette[i%palette.length],roughness:.72,metalness:.12,side:THREE.DoubleSide}));
+      mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.componentName=part.name;
+      robotMesh.add(mesh);
+    }
+    root.add(robotMesh);
+  }
+  async function rebuild(state){clearGroup(root);length=state.field?.length||length;width=state.field?.width||width;rebuildFloor();if(state.cadModel?.parts?.some(p=>p.positions?.length>0))buildCad(state.cadModel);else buildFallback(state.obstacles);route=state.route||[];buildRoute();if(state.robotCad?.parts?.length)buildRobotCad(state.robotCad);else buildRobot(state.robot);if(state.start&&robotMesh){robotMesh.position.set(state.start.x,0,state.start.y);robotMesh.rotation.y=-(state.route?.[0]?.heading||0)}target.set(length/2,0,width/2);distance=Math.max(length,width)*1.15;updateCamera()}
   function animate(now){raf=requestAnimationFrame(animate);const dt=Math.min(.05,(now-lastFrame)/1000||0);lastFrame=now;if(playing&&route.length>1){playhead=(playhead+dt*.65)%1;const i=playhead*(route.length-1),a=Math.floor(i),b=Math.min(route.length-1,a+1),t=i-a,p=route[a],q=route[b];if(robotMesh){robotMesh.position.set(p.x+(q.x-p.x)*t,0,p.y+(q.y-p.y)*t);robotMesh.rotation.y=-Math.atan2(q.y-p.y,q.x-p.x)}}renderer.render(scene,camera)}
   renderer.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
   renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};if(e.buttons===2||e.shiftKey){target.x-=dx*.008*distance;target.z+=dy*.008*distance}else{yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.12,1.48)}updateCamera()});
