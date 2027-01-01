@@ -1,8 +1,51 @@
 import {getFieldModel} from './planner-core.mjs';
-import {saveFieldCad,deleteFieldCad,loadFieldCad} from './field-geometry.mjs';
+import {saveFieldCad,deleteFieldCad,loadFieldCad,saveRobotCad,deleteRobotCad,loadRobotCad} from './field-geometry.mjs';
 import {scanRobotFiles} from './robot-code-parser.mjs';
-const $=s=>document.querySelector(s),cadParts=$('#cadParts'),candidateRoot=$('#codeCandidates');let importedCad=null,candidates=[],sourceMeta=null,localDirectory=null;
-function codeDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('bionicautos-code-links',1);req.onupgradeneeded=()=>req.result.createObjectStore('links');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+const $=s=>document.querySelector(s),cadParts=$('#cadParts'),candidateRoot=$('#codeCandidates');let importedCad=null,importedRobotCad=null,candidates=[],sourceMeta=null,localDirectory=null;
+
+const robotCadParts=$('#robotCadParts');
+function showRobotCadParts(){
+  robotCadParts.replaceChildren();if(!importedRobotCad)return;
+  const filter=$('#robotCadFilter').value.trim().toLowerCase();
+  const matches=importedRobotCad.parts.filter(p=>!filter||p.name.toLowerCase().includes(filter));
+  for(const part of matches.slice(0,500)){
+    const row=document.createElement('label');row.className='part-row';
+    const check=document.createElement('input');check.type='checkbox';check.checked=part.visible!==false;
+    check.addEventListener('change',()=>{part.visible=check.checked;saveRobotCad({...importedRobotCad,updatedAt:new Date().toISOString()}).catch(e=>$('#robotCadSummary').textContent='Visibility save failed: '+e.message)});
+    const title=document.createElement('span');title.textContent=part.name;
+    const detail=document.createElement('small');detail.textContent=(part.positions.length/3).toLocaleString()+' vertices · mesh '+(Number(part.id.split('-').at(-1))+1);
+    title.append(detail);row.append(check,title);robotCadParts.append(row);
+  }
+  if(matches.length>500){const note=document.createElement('p');note.className='hint';note.textContent=(matches.length-500)+' additional matching components hidden. Refine the search.';robotCadParts.append(note)}
+}
+$('#robotCadFilter').addEventListener('input',showRobotCadParts);
+function parseRobotStep(file){
+  return new Promise((resolve,reject)=>{
+    const worker=new Worker('./robot-cad-import-worker.js',{type:'module'});
+    worker.onmessage=e=>{worker.terminate();e.data.success?resolve(e.data):reject(Error(e.data.error||'Robot CAD import failed'))};
+    worker.onerror=e=>{worker.terminate();reject(Error(e.message||'Robot CAD worker failed'))};
+    file.arrayBuffer().then(buffer=>worker.postMessage({buffer,fileName:file.name},[buffer])).catch(e=>{worker.terminate();reject(e)});
+  });
+}
+$('#robotStepFile').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  $('#robotCadStatus').textContent='Parsing robot assembly…';
+  $('#robotCadSummary').textContent='Triangulating '+file.name+' locally. Large assemblies can take a while.';
+  try{
+    const parsed=await parseRobotStep(file);
+    importedRobotCad={...parsed,parts:parsed.parts.map(p=>({...p,visible:true})),importedAt:new Date().toISOString()};
+    await saveRobotCad(importedRobotCad);
+    $('#robotCadStatus').textContent='Robot CAD saved · '+parsed.partCount+' meshes';
+    $('#robotCadSummary').textContent='Assembly bounds '+fmt(parsed.bounds.length)+' × '+fmt(parsed.bounds.width)+' × '+fmt(parsed.bounds.height)+' m · '+parsed.meshCount+' source meshes · '+parsed.partCount+' retained components. Open the REBUILT planner and switch to 3D.';
+    showRobotCadParts();
+  }catch(error){$('#robotCadStatus').textContent='Robot CAD import failed';$('#robotCadSummary').textContent=error.message}
+  e.target.value='';
+});
+$('#removeRobotCad').addEventListener('click',async()=>{
+  await deleteRobotCad();importedRobotCad=null;robotCadParts.replaceChildren();
+  $('#robotCadStatus').textContent='No robot CAD loaded';$('#robotCadSummary').textContent='Removed from this browser.';
+});
+\nfunction codeDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('bionicautos-code-links',1);req.onupgradeneeded=()=>req.result.createObjectStore('links');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveDirectory(handle){const db=await codeDb();return new Promise((resolve,reject)=>{const tx=db.transaction('links','readwrite');tx.objectStore('links').put(handle,'robot-source-folder');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function readDirectory(){const db=await codeDb();return new Promise((resolve,reject)=>{const req=db.transaction('links').objectStore('links').get('robot-source-folder');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
 const perimeter=()=>getFieldModel($('#cadPerimeter').value),fmt=n=>Number(n).toFixed(2);
@@ -25,4 +68,4 @@ $('#localFiles').addEventListener('change',async e=>{const list=[...e.target.fil
 $('#refreshGithub').addEventListener('click',()=>{try{const link=JSON.parse(localStorage.getItem('bionicautos.codeLink.v1')||'null');if(!link?.repository)throw Error('No GitHub repository is linked yet.');$('#githubRepo').value=link.repository;$('#githubBranch').value=link.branch||'';$('#loadGithub').click()}catch(e){$('#codeSummary').textContent=e.message}});
 $('#loadGithub').addEventListener('click',async()=>{const raw=$('#githubRepo').value.trim(),repo=(raw.match(/github\.com\/([^/]+\/[^/#?]+)/i)||[])[1]||raw.replace(/\.git$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){ $('#codeSummary').textContent='Enter a GitHub repository as owner/repo or a GitHub URL.';return}const token=$('#githubToken').value.trim(),headers={Accept:'application/vnd.github+json'};if(token)headers.Authorization='Bearer '+token;$('#codeStatus').textContent='Loading GitHub repository…';try{const api='https://api.github.com/repos/'+repo,metaRes=await fetch(api,{headers});if(!metaRes.ok)throw Error('Repository lookup failed: HTTP '+metaRes.status);const meta=await metaRes.json(),branch=$('#githubBranch').value.trim()||meta.default_branch,commitRes=await fetch(api+'/commits/'+encodeURIComponent(branch),{headers});if(!commitRes.ok)throw Error('Could not resolve branch commit: HTTP '+commitRes.status);const commitData=await commitRes.json(),treeRes=await fetch(api+'/git/trees/'+encodeURIComponent(branch)+'?recursive=1',{headers});if(!treeRes.ok)throw Error('Could not read branch tree: HTTP '+treeRes.status);const tree=await treeRes.json();if(tree.truncated)throw Error('GitHub returned a truncated tree. Select a smaller source repository or a subfolder.');const paths=tree.tree.filter(x=>x.type==='blob'&&fileExt.test(x.path)&&!/(^|\/)(build|target|node_modules|vendor|\.gradle|\.git)\//i.test(x.path)).slice(0,100);const files=[];for(let i=0;i<paths.length;i+=6){const batch=await Promise.all(paths.slice(i,i+6).map(async item=>{let textContent;if(token){const r=await fetch(api+'/contents/'+item.path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(branch),{headers});if(!r.ok)return null;const data=await r.json();if(!data.content)return null;const bytes=Uint8Array.from(atob(data.content.replace(/\s/g,'')),c=>c.charCodeAt(0));textContent=new TextDecoder().decode(bytes)}else{const r=await fetch('https://raw.githubusercontent.com/'+repo+'/'+branch+'/'+item.path.split('/').map(encodeURIComponent).join('/'));if(!r.ok)return null;textContent=await r.text()}return {path:item.path,name:item.path.split('/').pop(),size:item.size||textContent.length,text:textContent}}));files.push(...batch.filter(Boolean))}if(!files.length)throw Error('No readable source/config files found. Check repository permissions and file types.');setCodeSource({label:repo+' @ '+branch,repository:repo,branch,commit:commitData.sha},files);$('#githubToken').value=''}catch(e){$('#codeStatus').textContent='GitHub scan failed';$('#codeSummary').textContent=e.message+' Private repositories need a read-only Contents token.'}});
 $('#applyCode').addEventListener('click',()=>{const selected=candidates.filter(c=>c.checked);if(!selected.length)return;let profile;try{profile=JSON.parse(localStorage.getItem('bionicautos.robotConfig.v1')||'null')}catch{}if(!profile||profile.schemaVersion!==1||!profile.values)profile={schemaVersion:1,profileName:'Imported robot configuration',values:{}};const values={...profile.values};for(const c of selected)values[c.target]=c.value;profile={...profile,profileName:values.name||profile.profileName||'Robot configuration',updatedAt:new Date().toISOString(),values};localStorage.setItem('bionicautos.robotConfig.v1',JSON.stringify(profile));if(sourceMeta)localStorage.setItem('bionicautos.codeLink.v1',JSON.stringify({label:sourceMeta.label,repository:sourceMeta.repository||null,branch:sourceMeta.branch||null,commit:sourceMeta.commit||null,linkedAt:new Date().toISOString()}));$('#codeApplyStatus').textContent='Applied '+selected.length+' reviewed values. Open Robot Settings to inspect the saved profile.';$('#codeStatus').textContent='Profile updated'});
-(async()=>{try{const savedCad=await loadFieldCad();if(savedCad){importedCad=savedCad;$('#cadPerimeter').value=savedCad.perimeter||'andymark';$('#cadStatus').textContent='CAD geometry saved · '+savedCad.partCount+' components';$('#cadSummary').textContent='Saved model · '+fmt(savedCad.bounds.x)+' × '+fmt(savedCad.bounds.y)+' m · adjust component classifications and save again if needed.';showCadParts()}localDirectory=await readDirectory();if(localDirectory)$('#refreshLocal').disabled=false;const link=JSON.parse(localStorage.getItem('bionicautos.codeLink.v1')||'null');if(link?.repository){$('#githubRepo').value=link.repository;$('#githubBranch').value=link.branch||'';$('#codeStatus').textContent='Refreshing GitHub · '+link.repository+' @ '+(link.branch||'default');$('#loadGithub').click()}else if(localDirectory){$('#codeStatus').textContent='Local folder linked · '+localDirectory.name;try{if(await localDirectory.queryPermission({mode:'read'})==='granted'){const files=await directoryFiles(localDirectory);setCodeSource({label:'Local · '+localDirectory.name},files)}}catch{}}}catch(e){console.warn('Could not restore saved integrations',e)}})();
+(async()=>{try{const savedRobotCad=await loadRobotCad();if(savedRobotCad){importedRobotCad=savedRobotCad;$('#robotCadStatus').textContent='Robot CAD saved · '+savedRobotCad.partCount+' meshes';$('#robotCadSummary').textContent='Saved assembly · '+fmt(savedRobotCad.bounds.length)+' × '+fmt(savedRobotCad.bounds.width)+' × '+fmt(savedRobotCad.bounds.height)+' m · '+savedRobotCad.partCount+' components.';showRobotCadParts()} const savedCad=await loadFieldCad();if(savedCad){importedCad=savedCad;$('#cadPerimeter').value=savedCad.perimeter||'andymark';$('#cadStatus').textContent='CAD geometry saved · '+savedCad.partCount+' components';$('#cadSummary').textContent='Saved model · '+fmt(savedCad.bounds.x)+' × '+fmt(savedCad.bounds.y)+' m · adjust component classifications and save again if needed.';showCadParts()}localDirectory=await readDirectory();if(localDirectory)$('#refreshLocal').disabled=false;const link=JSON.parse(localStorage.getItem('bionicautos.codeLink.v1')||'null');if(link?.repository){$('#githubRepo').value=link.repository;$('#githubBranch').value=link.branch||'';$('#codeStatus').textContent='Refreshing GitHub · '+link.repository+' @ '+(link.branch||'default');$('#loadGithub').click()}else if(localDirectory){$('#codeStatus').textContent='Local folder linked · '+localDirectory.name;try{if(await localDirectory.queryPermission({mode:'read'})==='granted'){const files=await directoryFiles(localDirectory);setCodeSource({label:'Local · '+localDirectory.name},files)}}catch{}}}catch(e){console.warn('Could not restore saved integrations',e)}})();
