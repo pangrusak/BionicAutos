@@ -170,7 +170,7 @@ test('exports machine-readable trajectory JSON and compilable Java source shape'
   const java=trajectoryJava(result,baseConfig);
   assert.match(java,/public final class BionicAutosTrajectory/);
   assert.match(java,/public static final double\[\]\[\] STATES/);
-  assert.throws(()=>trajectoryJava(result,baseConfig,'not-valid'));
+  assert.throws(()=>trajectoryJava(result,baseConfig,undefined,'not-valid'));
 });
 
 test('exports named mechanism commands as PathPlanner event markers',()=>{
