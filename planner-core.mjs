@@ -14,10 +14,10 @@ export const FIELD_OBSTACLES = Object.freeze([
   { id:'blue-trench-top', name:'Blue trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:4.66-0.834, y:7.42-0.597, w:1.668, h:1.194 },
   { id:'red-trench-bottom', name:'Red trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:11.88-0.834, y:0.64-0.597, w:1.668, h:1.194 },
   { id:'red-trench-top', name:'Red trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:11.88-0.834, y:7.42-0.597, w:1.668, h:1.194 },
-  { id:'blue-bump-bottom', name:'Blue bump', kind:'bump', x:3.25-0.927, y:0.65-0.564, w:1.854, h:1.128 },
-  { id:'blue-bump-top', name:'Blue bump', kind:'bump', x:3.25-0.927, y:6.82-0.564, w:1.854, h:1.128 },
-  { id:'red-bump-bottom', name:'Red bump', kind:'bump', x:13.29-0.927, y:0.65-0.564, w:1.854, h:1.128 },
-  { id:'red-bump-top', name:'Red bump', kind:'bump', x:13.29-0.927, y:6.82-0.564, w:1.854, h:1.128 },
+  { id:'blue-bump-bottom', name:'Blue bump', kind:'bump', x:4.62-0.927, y:1.25-0.564, w:1.854, h:1.128 },
+  { id:'blue-bump-top', name:'Blue bump', kind:'bump', x:4.62-0.927, y:6.82-0.564, w:1.854, h:1.128 },
+  { id:'red-bump-bottom', name:'Red bump', kind:'bump', x:11.92-0.927, y:1.25-0.564, w:1.854, h:1.128 },
+  { id:'red-bump-top', name:'Red bump', kind:'bump', x:11.92-0.927, y:6.82-0.564, w:1.854, h:1.128 },
   { id:'blue-outpost', name:'Blue outpost', x:0.16, y:1.9, w:0.68, h:1.08 },
   { id:'red-outpost', name:'Red outpost', x:15.70, y:5.08, w:0.68, h:1.08 },
   { id:'blue-depot', name:'Blue depot', x:0.42, y:0.65, w:1.067, h:0.686 },
@@ -105,7 +105,7 @@ function speedCaps(samples,v,limits,robot) {
   const alpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
   const radius=moduleRadius(v),swerve=v.driveType==='swerve';
-  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);const footprint=cornersAt(p,p.heading,robot);for(const o of FIELD_OBSTACLES){if(o.kind==='bump'){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(footprint,box))cap=Math.min(cap,1.0)}}if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
+  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);const footprint=cornersAt(p,p.heading,robot);for(const o of FIELD_OBSTACLES){if(o.kind==='bump'){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(footprint,box))cap=Math.min(cap,positive(v.bumpSpeedCapMps)||1.0)}}if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
