@@ -1,45 +1,11 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101713">
-<title>BionicAutos | REBUILT 2026</title>
-<meta name="description" content="Team 4909's 2026 REBUILT field workspace and autonomous route sketcher.">
-<link rel="stylesheet" href="rebuilt.css">
-</head>
-<body>
-<header class="top">
-  <a class="brand" href="./"><span class="mark">B</span><span>BIONIC<span class="muted">AUTOS</span></span></a>
-  <nav><a class="active" href="./">REBUILT 2026</a><a href="settings.html">ROBOT SETTINGS</a><a href="reefscape.html">2025 REEFSCAPE archive ↗</a></nav>
-</header>
-<main>
-  <section class="intro">
-    <div class="eyebrow">FIRST ROBOTICS COMPETITION · TEAM 4909</div>
-    <h1>Build the <span>REBUILT</span> auto.</h1>
-    <p>A field workspace for sketching autonomous routes. Your saved robot configuration now drives the footprint, clearance checks, and estimated route timing.</p>
-  </section>
-  <section class="workspace">
-    <div class="toolbar">
-      <div class="control"><label for="alliance">ALLIANCE</label><select id="alliance"><option value="blue">Blue</option><option value="red">Red</option></select></div>
-      <div class="control"><label for="tool">FIELD TOOL</label><select id="tool"><option value="route">Add route waypoint</option><option value="start">Set robot start</option></select></div>
-      <div class="actions"><button id="undo" class="quiet">Undo point</button><button id="clear" class="quiet">Clear route</button></div>
-    </div>
-    <div class="field-wrap">
-      <canvas id="field" aria-label="Top-down REBUILT field map. Click to place a robot start or route waypoints."></canvas>
-      <div class="field-key"><span><i class="red"></i>Red alliance</span><span><i class="blue"></i>Blue alliance</span><span><i class="fuel"></i>FUEL</span><span><i class="route"></i>Your route</span><span><i class="robot"></i>Configured robot footprint</span></div>
-    </div>
-    <div class="readout"><div><span class="label">FIELD</span><strong>16.54 × 8.07 m</strong></div><div><span class="label">MATCH</span><strong>2:40</strong></div><div><span class="label">AUTO</span><strong>0:20</strong></div><div><span class="label">WAYPOINTS</span><strong id="count">0</strong></div></div>
-    <section class="planner-readout"><div class="planner-head"><div><div class="eyebrow">ROBOT-AWARE PLANNER</div><strong id="plannerStatus">Loading saved robot profile…</strong></div><button id="reloadProfile" class="quiet">Reload profile</button></div><div id="plannerMetrics" class="planner-metrics"></div><p class="planner-caveat">Clearance uses the robot's rectangular dimensions represented as a conservative circular envelope against approximate field obstacles. Route time is a simplified start/stop motion estimate, not a validated trajectory. Field geometry is not yet official CAD.</p></section>
-  </section>
-  <section class="notes">
-    <article><div class="eyebrow">GAME FLOW</div><h2>20 seconds. No driver input.</h2><p>Autonomous runs for the first 20 seconds. Robots can score FUEL in their HUB and may earn TOWER points for a Level 1 climb.</p></article>
-    <article><div class="eyebrow">TELEOP</div><h2>Hubs change state.</h2><p>Teleop lasts 2:20: a 10-second transition, four 25-second alliance shifts, then a 30-second end game. HUB activity alternates based on autonomous FUEL totals; both HUBS are active during transition and end game.</p></article>
-    <article><div class="eyebrow">SCORING</div><h2>FUEL + TOWER.</h2><p>FUEL scored in an active HUB is worth 1 point. TOWER climbs score 15 for Level 1 in AUTO (two robots maximum), or 10/20/30 for Levels 1/2/3 in TELEOP. Ranking-point thresholds are separate from match points.</p></article>
-  </section>
-  <section class="warning"><strong>Planning estimate, not a certified auto.</strong> Field obstacle locations are approximate and collision results are only useful as an early warning. Route timing assumes straight-line waypoint travel, ignores detailed swerve/differential kinematics, heading profiles, voltage sag, current limits, wheel slip, mechanism state, and control-loop behavior. Verify against official CAD, PathPlanner/Choreo simulation, and the real robot before running.</section>
-  <footer><span>BIONICAUTOS · 2026 REBUILT</span><a href="https://firstinspires.org/robotics/frc">FIRST FRC</a><a href="https://www.firstinspires.org/resources/library/frc/playing-field">Official field assets</a><a href="https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf">2026 game manual</a></footer>
-</main>
-<script type="module" src="rebuilt.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101713"><title>BionicAutos | REBUILT 2026</title><meta name="description" content="Team 4909's robot-aware 2026 REBUILT autonomous route planner."><link rel="stylesheet" href="rebuilt.css"></head>
+<body><header class="top"><a class="brand" href="./"><span class="mark">B</span><span>BIONIC<span class="muted">AUTOS</span></span></a><nav><a class="active" href="./">REBUILT 2026</a><a href="settings.html">ROBOT SETTINGS</a><a href="reefscape.html">2025 REEFSCAPE archive ↗</a></nav></header>
+<main><section class="intro"><div class="eyebrow">FIRST ROBOTICS COMPETITION · TEAM 4909</div><h1>Build the <span>REBUILT</span> auto.</h1><p>Sketch a route and evaluate it against your saved robot configuration. The planner generates a smoothed path, applies drivetrain constraints, and checks the rotated robot footprint.</p></section>
+<section class="workspace"><div class="toolbar"><div class="control"><label for="alliance">ALLIANCE VIEW</label><select id="alliance"><option value="blue">Blue</option><option value="red">Red</option></select></div><div class="control"><label for="tool">FIELD TOOL</label><select id="tool"><option value="route">Add route waypoint</option><option value="start">Set robot start</option></select></div><label class="toggle"><input id="intakeDeployed" type="checkbox"> Intake deployed</label><div class="actions"><button id="undo" class="quiet">Undo point</button><button id="clear" class="quiet">Clear route</button></div></div>
+<div class="field-wrap"><canvas id="field" aria-label="Top-down REBUILT field map. Click to place robot start and route waypoints."></canvas><div class="field-key"><span><i class="red"></i>Red alliance</span><span><i class="blue"></i>Blue alliance</span><span><i class="fuel"></i>FUEL</span><span><i class="route"></i>Planned path</span><span><i class="robot"></i>Robot footprint</span></div></div>
+<div class="readout"><div><span class="label">FIELD</span><strong>16.54 × 8.07 m</strong></div><div><span class="label">AUTO</span><strong>0:20</strong></div><div><span class="label">WAYPOINTS</span><strong id="count">0</strong></div><div><span class="label">PLANNER</span><strong>Curvature + dynamics</strong></div></div>
+<section class="planner-readout"><div class="planner-head"><div><div class="eyebrow">ROBOT-AWARE TRAJECTORY</div><strong id="plannerStatus">Loading saved robot profile…</strong></div><button id="reloadProfile" class="quiet">Reload profile</button></div><div id="plannerMetrics" class="planner-metrics"></div><ul id="plannerWarnings" class="planner-warnings"></ul><p class="planner-caveat">The route is a smoothed waypoint spline with forward/backward velocity parameterization. Dynamics are limited by configured values and simplified motor/traction estimates. It is not a full electrical, wheel-slip, or robot-code simulator.</p></section></section>
+<section class="notes"><article><div class="eyebrow">FIELD COORDINATES</div><h2>Blue is X = 0.</h2><p>The planner uses FIRST's published 2026 welded-field AprilTag coordinate frame: Blue alliance at the low-X end and Red at the high-X end. Alliance view rotates the same field model.</p></article><article><div class="eyebrow">MOTION MODEL</div><h2>Curvature has a cost.</h2><p>Path speed is constrained by linear speed, angular speed, centripetal acceleration, swerve module geometry, and forward/backward acceleration and braking passes.</p></article><article><div class="eyebrow">VALIDATION</div><h2>Still needs real data.</h2><p>Use measured speed, acceleration, friction, motor specs, and the team's actual CAD. Compare the result with PathPlanner or Choreo simulation, then validate on the practice field.</p></article></section>
+<section class="warning"><strong>Not certified for competition use.</strong> The hub centers are aligned to FIRST's published AprilTag coordinates. Some field-element footprints remain nominal approximations pending import of the official field CAD/STEP geometry. The motor and battery model is a planning estimate, not a validated electrical simulation. This page does not yet export PathPlanner/Choreo trajectories or schedule mechanism actions.</section>
+<footer><span>BIONICAUTOS · 2026 REBUILT</span><a href="https://firstinspires.org/robotics/frc">FIRST FRC</a><a href="https://www.firstinspires.org/resources/library/frc/playing-field">Official field assets</a><a href="https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf">2026 game manual</a></footer></main><script type="module" src="rebuilt.js"></script></body></html>
