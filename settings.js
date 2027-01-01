@@ -75,7 +75,7 @@ const groups=[
 ['canUtilizationPct','CAN bus utilization','number','%','', 'Observed typical utilization, 0–100.']]},
 {title:'Mechanisms and autonomous actions',desc:'Add mechanism envelopes, speeds, delays, and operating constraints that can affect a route.',fields:[
 ['intakeMassKg','Intake assembly mass','number','kg','', 'Mass included in total robot mass; recorded separately for configuration.'],
-['intakeDeployedLengthM','Intake deployed extension','number','m','', 'Extra front/side envelope when deployed.'],
+['intakeDeployedLengthM','Intake deployed extension','number','m','', 'Extra forward envelope when deployed; planner adds it ahead of the robot.'],
 ['intakeDeployTimeS','Intake deploy / retract time','number','s','', 'Measured full motion time.'],
 ['intakeMaxSpeedMps','Intake conveyor / roller surface speed','number','m/s','', 'Surface speed, if applicable.'],
 ['shooterWheelRpm','Shooter / scoring wheel speed','number','RPM','', 'Only if applicable to your robot design.'],
