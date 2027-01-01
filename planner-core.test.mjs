@@ -172,3 +172,12 @@ test('exports machine-readable trajectory JSON and compilable Java source shape'
   assert.match(java,/public static final double\[\]\[\] STATES/);
   assert.throws(()=>trajectoryJava(result,baseConfig,'not-valid'));
 });
+
+test('exports named mechanism commands as PathPlanner event markers',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4},{x:3.2,y:4.8}]});
+  const path=pathPlannerPath(result,baseConfig, getFieldModel('andymark').field,[{name:'DeployIntake',waypointRelativePos:1}]);
+  assert.equal(path.eventMarkers.length,1);
+  assert.equal(path.eventMarkers[0].name,'DeployIntake');
+  assert.equal(path.eventMarkers[0].command.type,'named');
+  assert.equal(path.eventMarkers[0].command.data.name,'DeployIntake');
+});
