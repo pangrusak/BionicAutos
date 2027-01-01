@@ -83,3 +83,12 @@ test('limits swerve path speed using steering free speed and reduction',()=>{
   const slowSteering=planRoute({config:{...baseConfig,steerFreeRpm:60,steerReduction:10},points});
   assert.ok(slowSteering.motion.peak<normal.motion.peak);
 });
+
+test('inflates collision clearance using localization uncertainty',()=>{
+  const points=[{x:3.5,y:4.034},{x:3.51,y:4.034}];
+  const nominal=planRoute({config:baseConfig,points});
+  const uncertain=planRoute({config:{...baseConfig,poseStdDevXM:0.05,poseStdDevYM:0.05},points});
+  assert.equal(nominal.collision.clear,true);
+  assert.equal(uncertain.collision.clear,false);
+  assert.ok(uncertain.robot.uncertaintyMargin>0.2);
+});
