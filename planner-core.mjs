@@ -161,13 +161,17 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
     stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain,localizationMargin:robot.uncertaintyMargin}};
 }
 
-export function trajectoryCsv(result) {
+export function trajectoryCsv(result,config={},field=FIELD) {
   if(!result?.valid||!Number.isFinite(result.motion?.time)||!result.collision?.clear) {
     throw new Error('A timed, collision-clear trajectory is required for export.');
   }
   const rows=['time_s,x_m,y_m,heading_rad,velocity_mps,curvature_per_m,omega_rad_s'];
+  const origin=config.fieldOrigin||'blue';
+  const offsetX=origin==='center'?field.length/2:origin==='custom'?Number(config.fieldOriginOffsetXM):0;
+  const offsetY=origin==='center'?field.width/2:origin==='custom'?Number(config.fieldOriginOffsetYM):0;
+  if(origin==='custom'&&(!Number.isFinite(offsetX)||!Number.isFinite(offsetY)))throw new Error('Custom field origin requires X and Y offsets in meters.');
   for(const p of result.points) {
-    const values=[p.time,p.x,p.y,p.heading,p.velocity,p.curvature,p.curvature*p.velocity];
+    const values=[p.time,p.x-offsetX,p.y-offsetY,p.heading,p.velocity,p.curvature,p.curvature*p.velocity];
     rows.push(values.map(n=>Number(n).toFixed(6)).join(','));
   }
   return rows.join('\n')+'\n';
