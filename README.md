@@ -1,30 +1,31 @@
 # BionicAutos
 
-AI-assisted autonomous planning for FIRST Robotics Competition (FRC).
+BionicAutos is Team 4909's workspace for FRC autonomous strategy and route planning.
 
-BionicAutos is an experimental project exploring how match strategy and robot constraints can be translated into practical autonomous routines for Team 4909.
+## Current season: 2026 REBUILT
 
-## Goal
+The default page is a lightweight REBUILT field workspace. It includes:
+- A top-down field overview based on the 2026 REBUILT game manual's field illustration.
+- Red/blue alliance orientation.
+- Click-to-place robot start and route waypoints.
+- A concise overview of the 2026 match periods and scoring concepts.
+- A preserved 2025 REEFSCAPE replay and analysis page at [reefscape.html](./reefscape.html).
 
-Make it easier to go from a high-level autonomous objective to a robot-ready routine:
+## Current limitations
 
-1. Describe the intended strategy and scoring objective.
-2. Plan a route using the robot's actual dimensions, drivetrain configuration, and field geometry.
-3. Convert the plan into a structured autonomous routine.
-4. Validate the routine in simulation before testing it on the robot.
+The REBUILT workspace is a route sketcher, not a physics or game simulator. Field element placement is approximate and must not be used as dimensioned CAD. It does not currently perform collision checking, trajectory generation, robot-dynamics simulation, game-piece simulation, or scoring prediction. It intentionally does not draw a robot footprint because a verified 2026 Team 4909 robot configuration has not been added.
 
-## Status
+Before using a route for robot code, replace the diagram-derived field layout with coordinates from FIRST's official [field dimension drawings and CAD assets](https://www.firstinspires.org/resources/library/frc/playing-field), add the current robot CAD dimensions and drivetrain constraints, and validate generated trajectories in simulation and on the real robot under appropriate supervision.
 
-Early development. This repository is the starting point for the project; implementation details, supported hardware, and workflow will be documented here as they are established.
+## 2025 archive
 
-## Important
+The previous REEFSCAPE simulator remains available at [reefscape.html](./reefscape.html). Its 2025 replay data, statistics, robot model, and field geometry are season-specific and are not reused as REBUILT data.
 
-Generated paths are suggestions, not proof of a safe or working autonomous. Any routine must be checked against the current field layout, robot configuration, drivetrain limits, and subsystem behavior, then tested in simulation and on the robot under appropriate supervision. Do not deploy generated routines directly to a competition robot without validation.
+## Official 2026 references
 
-## Project context
-
-BionicAutos is intended for FRC autonomous development. It is separate from full-match strategy simulation: a match strategy may include teleoperated actions, defense, and endgame behavior, while an autonomous routine must account for the autonomous period's rules, timing, and available robot actions.
+- [2026 REBUILT game manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf)
+- [FIRST official playing-field assets](https://www.firstinspires.org/resources/library/frc/playing-field)
 
 ## Development
 
-This project is under active development. Setup instructions and technical documentation will be added once the implementation and dependencies are in place.
+The site is static HTML, CSS, and JavaScript. Open `index.html` through a local static server or host it on a static web host. The 2025 archive uses the bundled Three.js library.
