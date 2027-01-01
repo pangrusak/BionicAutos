@@ -46,11 +46,15 @@ function pathGeometry(points) {
 function robotModel(v,intakeDeployed=false) {
   const length=positive(v.lengthM),width=positive(v.widthM);if(!length||!width)return null;
   const extension=intakeDeployed?(positive(v.intakeDeployedLengthM)||0):0;
-  return {frontHalf:length/2+extension,rearHalf:length/2,halfW:width/2,length,width,height:positive(v.heightM),intakeDeployed};
+  const frontHalf=length/2+extension,rearHalf=length/2,halfW=width/2,height=Math.max(positive(v.heightM)||0,positive(v.mechanismClearanceHeightM)||0)||null;
+  const sx=positive(v.poseStdDevXM)||0,sy=positive(v.poseStdDevYM)||0,st=positive(v.poseStdDevThetaRad)||0;
+  const latency=(positive(v.cameraLatencyMs)||0)/1000,period=(positive(v.controlPeriodMs)||0)/1000,speed=positive(v.measuredMaxSpeedMps)||positive(v.pathMaxSpeedMps)||0;
+  const radius=Math.hypot(Math.max(frontHalf,rearHalf),halfW),uncertaintyMargin=3*Math.hypot(sx,sy)+3*st*radius+speed*(latency+period);
+  return {frontHalf,rearHalf,halfW,length,width,height,intakeDeployed,uncertaintyMargin};
 }
 function cornersAt(p,heading,robot) {
   const c=Math.cos(heading),s=Math.sin(heading),out=[];
-  for(const [x,y] of [[-robot.rearHalf,-robot.halfW],[robot.frontHalf,-robot.halfW],[robot.frontHalf,robot.halfW],[-robot.rearHalf,robot.halfW]])out.push({x:p.x+x*c-y*s,y:p.y+x*s+y*c});
+  for(const [x,y] of [[-robot.rearHalf-robot.uncertaintyMargin,-robot.halfW-robot.uncertaintyMargin],[robot.frontHalf+robot.uncertaintyMargin,-robot.halfW-robot.uncertaintyMargin],[robot.frontHalf+robot.uncertaintyMargin,robot.halfW+robot.uncertaintyMargin],[-robot.rearHalf-robot.uncertaintyMargin,robot.halfW+robot.uncertaintyMargin]])out.push({x:p.x+x*c-y*s,y:p.y+x*s+y*c});
   return out;
 }
 function polygonsIntersect(a,b) {
@@ -64,7 +68,7 @@ function collisionCheck(samples,robot,obstacles=FIELD_OBSTACLES) {
   for(const p of samples){const poly=cornersAt(p,p.heading,robot);if(poly.some(c=>c.x<0||c.y<0||c.x>FIELD.length||c.y>FIELD.width))edges.add('Field boundary');
     for(const o of obstacles){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(!polygonsIntersect(poly,box))continue;
       if(o.kind==='bump'){terrain.add(o.name);continue}
-      if(o.kind==='trench'&&robot.height&&robot.height<=o.clearanceHeight){const crossSpan=Math.abs(Math.cos(p.heading))*(robot.frontHalf+robot.rearHalf)+Math.abs(Math.sin(p.heading))*robot.width;if(crossSpan<=o.openingWidth){terrain.add(o.name+' (underpass)');continue}}
+      if(o.kind==='trench'&&robot.height&&robot.height<=o.clearanceHeight){const crossSpan=Math.abs(Math.cos(p.heading))*(robot.frontHalf+robot.rearHalf)+Math.abs(Math.sin(p.heading))*robot.width+2*robot.uncertaintyMargin;if(crossSpan<=o.openingWidth){terrain.add(o.name+' (underpass)');continue}}
       hits.add(o.name)
     }
   }
@@ -138,8 +142,10 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if(collision.terrain.some(x=>x.includes('underpass')))warnings.push('Route passes beneath a TRENCH using the configured robot height and width clearance.');
   if(intakeDeployed&&!positive(config.intakeDeployedLengthM))warnings.push('Intake marked deployed but extension length is missing.');
   if(positive(config.intakeDeployTimeS))warnings.push('Intake deployment time is not scheduled; add mechanism actions before treating total time as complete.');
+  if((positive(config.canUtilizationPct)||0)>80)warnings.push('CAN utilization is above 80%; validate control-loop timing under full robot load.');
+  if((positive(config.controlPeriodMs)||0)>20)warnings.push('Configured control period exceeds 20 ms; controller response may reduce practical path accuracy.');
   const maxAlpha=Math.min(positive(config.pathMaxAngularAccelRadS2)||positive(config.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha??Infinity);
   if(Number.isFinite(maxAlpha)&&motion.maxAlpha>maxAlpha*1.05)warnings.push('Generated angular acceleration exceeds the configured limit; reduce speed or smooth the route.');
   return {valid:true,points:geometry.samples,routeLength:geometry.length,robot,collision,motion,limits,warnings,
-    stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain}};
+    stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain,localizationMargin:robot.uncertaintyMargin}};
 }
