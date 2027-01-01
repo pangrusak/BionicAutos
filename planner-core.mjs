@@ -75,10 +75,12 @@ function polygonsIntersect(a,b) {
   return true;
 }
 function obstaclePolygon(o){return Array.isArray(o.polygon)&&o.polygon.length>=3?o.polygon:[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}]}
+function polygonBounds(poly){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const p of poly){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y)}return {minX,minY,maxX,maxY}}
+function boundsOverlap(a,b){return a.minX<=b.maxX&&a.maxX>=b.minX&&a.minY<=b.maxY&&a.maxY>=b.minY}
 function collisionCheck(samples,robot,obstacles=FIELD_OBSTACLES,field=FIELD) {
-  const hits=new Set(),edges=new Set(),terrain=new Set();
-  for(const p of samples){const poly=cornersAt(p,p.heading,robot);if(poly.some(c=>c.x<0||c.y<0||c.x>field.length||c.y>field.width))edges.add('Field boundary');
-    for(const o of obstacles){const box=obstaclePolygon(o);if(!polygonsIntersect(poly,box))continue;
+  const hits=new Set(),edges=new Set(),terrain=new Set(),prepared=obstacles.map(o=>{const polygon=obstaclePolygon(o);return {o,polygon,bounds:polygonBounds(polygon)}});
+  for(const p of samples){const poly=cornersAt(p,p.heading,robot),bounds=polygonBounds(poly);if(poly.some(c=>c.x<0||c.y<0||c.x>field.length||c.y>field.width))edges.add('Field boundary');
+    for(const item of prepared){const {o,polygon,bounds:obstacleBox}=item;if(!boundsOverlap(bounds,obstacleBox)||!polygonsIntersect(poly,polygon))continue;
       if(o.kind==='bump'){terrain.add(o.name);continue}
       if(o.kind==='trench'&&robot.height&&robot.height<=o.clearanceHeight){const crossSpan=Math.abs(Math.cos(p.heading))*(robot.frontHalf+robot.rearHalf)+Math.abs(Math.sin(p.heading))*robot.width+2*robot.uncertaintyMargin;if(crossSpan<=o.openingWidth){terrain.add(o.name+' (underpass)');continue}}
       hits.add(o.name)
