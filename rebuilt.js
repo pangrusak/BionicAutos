@@ -10,7 +10,7 @@ function xy(p){const q=flip(p),s=canvas.clientWidth/field().length;return [q.x*s
 function rect(x,y,w,h,fill,stroke){const F=field(),view=alliance.value==='red'?{x,y:F.width-y-h}:{x:F.length-x-w,y},p=xy(view),s=canvas.clientWidth/F.length;ctx.fillStyle=fill;ctx.fillRect(p[0],p[1],w*s,h*s);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.strokeRect(p[0],p[1],w*s,h*s)}}
 function circle(x,y,r,fill,stroke){const p=xy({x,y}),s=canvas.clientWidth/field().length;ctx.beginPath();ctx.arc(p[0],p[1],r*s,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
 function line(a,b,color,width=2){const p=xy(a),q=xy(b);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
-function label(t,x,y,size=12,color='#dce8dc'){const p=xy({x,y});ctx.fillStyle=color;ctx.font=\`700 \${size}px system-ui\`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,...p)}
+function label(t,x,y,size=12,color='#dce8dc'){const p=xy({x,y});ctx.fillStyle=color;ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,...p)}
 function drawField(){
   const F=field(),M=model();rect(0,0,F.length,F.width,'#a6a99e','#e1e4d9');rect(.06,.06,F.length-.12,F.width-.12,'#b9bbae','#59645a');
   // Official AprilTag frame: Blue station X=0, Red station X=max, scoring-table side Y=0.
