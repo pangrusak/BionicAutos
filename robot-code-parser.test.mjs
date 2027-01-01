@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import {scanRobotFiles} from './robot-code-parser.mjs';
 
 test('parses Java WPILib unit conversion constants',()=>{
-  const found=scanRobotFiles([{name:'Constants.java',path:'src/Constants.java',size:100,text:'public static final double kTrackWidth = Units.inchesToMeters(24.0);\\npublic static final double kMaxSpeedMetersPerSecond = 4.5;'}]);
+  const found=scanRobotFiles([{name:'Constants.java',path:'src/Constants.java',size:100,text:'public static final double kTrackWidth = Units.inchesToMeters(24.0);\npublic static final double kMaxSpeedMetersPerSecond = 4.5;'}]);
   assert.equal(found.length,2);
   assert.ok(Math.abs(found.find(x=>x.target==='trackWidthM').value-.6096)<1e-9);
   assert.equal(found.find(x=>x.target==='measuredMaxSpeedMps').value,4.5);
 });
 
 test('parses namespaced C++ units and WPILib unit literals',()=>{
-  const found=scanRobotFiles([{name:'Constants.cpp',path:'Constants.cpp',size:200,text:'constexpr units::length::meter_t wheelbaseM = units::meter_t{0.62};\\nconstexpr units::length::meter_t kTrackWidth = 24_in;'}]);
+  const found=scanRobotFiles([{name:'Constants.cpp',path:'Constants.cpp',size:200,text:'constexpr units::length::meter_t wheelbaseM = units::meter_t{0.62};\nconstexpr units::length::meter_t kTrackWidth = 24_in;'}]);
   assert.equal(found.find(x=>x.target==='wheelbaseM').value,.62);
   assert.ok(Math.abs(found.find(x=>x.target==='trackWidthM').value-.6096)<1e-9);
 });
