@@ -1,93 +1,55 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>4909 best scoring cycle (Copy)</title>
-<meta name="claude:search" content="Results of 100 simulated 2025 Reefscape matches that compare ten routes for FRC robot 4909. A 3D replay shows the winning cycle with its path painted on the carpet, next to the route the robot drove before. Below are a dot chart of all 100 matches, route maps, where the time goes, a head to head test and a table. A robot strategy report and cycle analysis.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@450;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101713">
+<title>BionicAutos | REBUILT 2026</title>
+<meta name="description" content="Team 4909's 2026 REBUILT field workspace and autonomous route sketcher.">
+<link rel="stylesheet" href="rebuilt.css">
 </head>
 <body>
-<header class="sea">
-  <div class="in">
-    <h1>The best cycle stays on the front of the reef</h1>
-    <p>Over 100 simulated 2025 matches with ten different routes, 4909 scored most when it used only the three reef faces nearest our drivers: 59 points a match, with a climb every time.</p>
-  </div>
-  <div id="stage">
-    <canvas id="c" aria-label="3D replay of a match. Drag to turn the view."></canvas>
-    <p id="load" role="status">Loading the replay</p>
-    <div id="hud" hidden>
-      <div id="now"><b id="cy"></b><span id="task"></span></div>
-      <div id="score"><b class="red" id="sr">0</b><b id="ck">2:15</b><b class="blue" id="sb">0</b></div>
-      <p id="key"><i class="a"></i>To the coral <i class="b"></i>To the reef</p>
-    </div>
-  </div>
-  <div class="in ctl" id="ctl" hidden>
-    <div class="seg" role="group" aria-label="Route"><button data-r="front" aria-pressed="true">Front face, 65 points</button><button data-r="nearest" aria-pressed="false">Nearest coral, 53 points</button></div>
-    <button id="play">Pause</button><button id="sp" title="Replay speed">1x</button>
-    <label><span class="sr">Camera</span><select id="cam"><option value="cycle">Whole cycle</option><option value="follow">Follow</option><option value="robot">At the intake</option><option value="driver">Driver station</option><option value="field">Whole field</option></select></label>
-    <input id="bar" type="range" min="0" max="156" step="0.1" value="0" aria-label="Match time">
-    <div class="scroll" id="cyc" aria-label="Jump to a trip"></div>
-    <p class="note">Both replays start from the same setup, seed 2004: same robots, same field, a different route. From there each plays out its own way. Both scores are a little above that route's average.</p>
-  </div>
+<header class="top">
+  <a class="brand" href="./"><span class="mark">B</span><span>BIONIC<span class="muted">AUTOS</span></span></a>
+  <nav><a class="active" href="./">REBUILT 2026</a><a href="reefscape.html">2025 REEFSCAPE archive ↗</a></nav>
 </header>
 <main>
-  <section class="in figs" id="figs"></section>
-
-  <section class="in">
-    <h2>All 100 matches, one dot each</h2>
-    <p>Points 4909 scored by itself, counting auto, coral and the climb. The bar marks each route's average.</p>
-    <div id="dots"></div>
-    <p class="note" id="axis"></p>
+  <section class="intro">
+    <div class="eyebrow">FIRST ROBOTICS COMPETITION · TEAM 4909</div>
+    <h1>Build the <span>REBUILT</span> auto.</h1>
+    <p>A 2026 field workspace for sketching autonomous routes. Click the field to add route points, switch alliance orientation, and inspect the game layout.</p>
   </section>
-
-  <section class="in">
-    <h2>Ten routes on the carpet</h2>
-    <p>Every trip with a coral aboard, from pickup to score, in the four match setups all routes played. Our drivers stand at the bottom. Dots are where the robot was when the coral counted.</p>
-    <div id="maps"></div>
+  <section class="workspace">
+    <div class="toolbar">
+      <div class="control">
+        <label for="alliance">ALLIANCE</label>
+        <select id="alliance"><option value="blue">Blue</option><option value="red">Red</option></select>
+      </div>
+      <div class="control">
+        <label for="tool">FIELD TOOL</label>
+        <select id="tool"><option value="route">Add route waypoint</option><option value="start">Set robot start</option></select>
+      </div>
+      <div class="actions"><button id="undo" class="quiet">Undo point</button><button id="clear" class="quiet">Clear route</button></div>
+    </div>
+    <div class="field-wrap">
+      <canvas id="field" aria-label="Top-down REBUILT field map. Click to place a robot start or route waypoints."></canvas>
+      <div class="field-key"><span><i class="red"></i>Red alliance</span><span><i class="blue"></i>Blue alliance</span><span><i class="fuel"></i>FUEL</span><span><i class="route"></i>Your route</span></div>
+    </div>
+    <div class="readout">
+      <div><span class="label">FIELD</span><strong>16.54 × 8.07 m</strong></div>
+      <div><span class="label">MATCH</span><strong>2:40</strong></div>
+      <div><span class="label">AUTO</span><strong>0:20</strong></div>
+      <div><span class="label">WAYPOINTS</span><strong id="count">0</strong></div>
+    </div>
   </section>
-
-  <section class="in">
-    <h2>Run it like this</h2>
-    <ol id="how">
-      <li><b>Work three faces.</b> The one facing our drivers and the two beside it. They took 95% of this route's coral, and the typical trip from score to score was 12.2 seconds, against 14.2 when it roamed the whole reef.</li>
-      <li><b>Meet the coral broadside.</b> Swing round so the coral lies across the intake. It averaged 68 points against 51 from the four setups both ways of driving played. Over all 25 it settled at 55, so expect a gain, but a smaller one.</li>
-      <li><b>Take the highest open branch.</b> On these faces L4, L3 and L2 trips took nearly the same time (11 to 13 seconds), so L4 first, then L3, then L2. Dumping in the L1 trough averaged only 30 points.</li>
-      <li><b>Leave for the cage with 21 seconds left.</b> This route climbed in 25 of 25 matches. Over ten shared setups, skipping the climb gained 1.7 coral and still ended 2 points lower.</li>
-    </ol>
+  <section class="notes">
+    <article><div class="eyebrow">GAME FLOW</div><h2>20 seconds. No driver input.</h2><p>Autonomous runs for the first 20 seconds. Robots can score FUEL in their HUB and may earn TOWER points for a Level 1 climb.</p></article>
+    <article><div class="eyebrow">TELEOP</div><h2>Hubs change state.</h2><p>Teleop lasts 2:20. HUB activity alternates based on autonomous results, then both HUBS are active during the final 30 seconds.</p></article>
+    <article><div class="eyebrow">SCORING</div><h2>FUEL + TOWER.</h2><p>FUEL scored in an active HUB is worth 1 point. TOWER points depend on climb level and match period. Ranking-point thresholds are separate from match points.</p></article>
   </section>
-
-  <section class="in">
-    <h2>Where the time goes</h2>
-    <p>Average seconds out of the 150 the robot can move.</p>
-    <p class="legend" id="tl"></p>
-    <div id="time"></div>
-    <p class="note">About half the time goes on driving to coral and back to the reef, so shorter trips are worth more than a faster shot.</p>
-  </section>
-
-  <section class="in">
-    <h2>How sure is this?</h2>
-    <p id="sure"></p>
-    <svg id="pair" role="img" aria-label="Difference in points between the front face route and side-on pickups in 25 shared matches"></svg>
-  </section>
-
-  <section class="in">
-    <h2>Every route in numbers</h2>
-    <div class="scroll"><table class="stack" id="tab"><thead><tr><th>Route</th><th>Matches</th><th>Points</th><th>Spread</th><th>Coral</th><th>Trip</th><th>Climbs</th><th>Won</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">Points and coral are 4909's averages per match. Spread is the standard deviation. Trip is the middle time from one score to the next in teleop.</p>
-  </section>
-
-  <section class="in last">
-    <h2>How the test worked</h2>
-    <p>It ran as a knockout. All ten routes played the same four match setups (40). The best five played six more (30), and the best two played 15 more (30). Two routes tied for fifth, and the one with the higher alliance score went on. Routes with four matches are rough readings: their real averages could easily be ten points off.</p>
-    <p>An earlier practice round exposed mistakes in the simulator. Those were fixed and the practice matches thrown out, so they are not in the 100.</p>
-    <p>This is a simulation driven by a computer. Robot weight, grip, roller speeds and the skill of the other robots are estimates, and fouls are not modeled. Use it to choose what to practice first, then time it on the real robot.</p>
-    <p><a href="https://claude.ai/artifact/LhBy8vxdC6mGYLADznsEk8">Open the simulator</a> to drive any of these routes yourself or run more matches.</p>
-  </section>
+  <section class="warning"><strong>Prototype, not a simulator.</strong> Field element placement is a visual planning approximation based on the official field overview. Use FIRST's dimension drawings and CAD for exact geometry. Route lines are sketches only: there is no collision checking, trajectory generation, robot dynamics, or autonomous scoring simulation yet. The robot footprint is intentionally not drawn because the 2026 robot CAD dimensions have not been configured.</section>
+  <footer><span>BIONICAUTOS · 2026 REBUILT</span><a href="https://firstinspires.org/robotics/frc">FIRST FRC</a><a href="https://www.firstinspires.org/resources/library/frc/playing-field">Official field assets</a><a href="https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf">2026 game manual</a></footer>
 </main>
-<div id="tip" role="tooltip" hidden></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="rebuilt.js"></script>
 </body>
 </html>
