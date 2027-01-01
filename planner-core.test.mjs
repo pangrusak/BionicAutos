@@ -125,3 +125,19 @@ test('exports center and custom field origins without changing planner coordinat
   assert.ok(Math.abs(Number(custom[2])-2)<1e-5);
   assert.throws(()=>trajectoryCsv(result,{fieldOrigin:'custom'},field));
 });
+
+test('uses CAD-derived polygon footprints for collision checks',()=>{
+  const field=getFieldModel('andymark').field;
+  const obstacle={id:'cad-wall',name:'CAD-derived wall',polygon:[{x:1.75,y:3.55},{x:1.95,y:3.55},{x:1.95,y:4.45},{x:1.75,y:4.45}]};
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4}],obstacles:[obstacle],field});
+  assert.ok(result.collision.obstacles.includes('CAD-derived wall'));
+});
+
+test('uses CAD polygon terrain for bump speed caps',()=>{
+  const field=getFieldModel('andymark').field;
+  const obstacle={id:'cad-bump',name:'CAD-derived BUMP',kind:'bump',polygon:[{x:1.8,y:3.5},{x:2.5,y:3.5},{x:2.5,y:4.5},{x:1.8,y:4.5}]};
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.8,y:4}],obstacles:[obstacle],field});
+  assert.equal(result.collision.clear,true);
+  assert.ok(result.collision.terrain.includes('CAD-derived BUMP'));
+  assert.ok(result.motion.peak<=1.01);
+});
