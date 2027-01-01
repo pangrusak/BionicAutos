@@ -16,6 +16,7 @@ jobs:
       - run: node --test planner-core.test.mjs robot-code-parser.test.mjs
       - run: node --input-type=module --check < planner-core.mjs
       - run: node --input-type=module --check < rebuilt.js
+      - run: node --input-type=module --check < scene-3d.js
       - run: node --input-type=module --check < integrations.js
       - run: node --input-type=module --check < robot-code-parser.mjs
       - run: node --input-type=module --check < cad-import-worker.js
