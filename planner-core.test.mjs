@@ -46,3 +46,9 @@ test('models the deployed intake as a front-only extension',()=>{
   assert.equal(deployed.robot.frontHalf,0.9);
   assert.equal(deployed.robot.rearHalf,0.4);
 });
+
+test('curvature reduces the permitted speed on a turning path',()=>{
+  const result=planRoute({config:{...baseConfig,maxCentripetalAccelMps2:0.6,maxAngularSpeedRadS:1.2},points:[{x:1.5,y:2},{x:2.5,y:3},{x:3.5,y:2}]});
+  assert.equal(result.valid,true);
+  assert.ok(result.motion.peak<baseConfig.pathMaxSpeedMps);
+});
