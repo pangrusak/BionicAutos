@@ -8,20 +8,20 @@ const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
 // Hub centers and trench centerlines use the published AprilTag coordinates.
 // Bump/trench footprints are nominal drawing-derived approximations until CAD is loaded.
 export const FIELD_OBSTACLES = Object.freeze([
-  { id:'blue-hub', name:'Blue HUB', x:4.62-0.6035, y:4.034-0.6035, w:1.207, h:1.207 },
-  { id:'red-hub', name:'Red HUB', x:11.92-0.6035, y:4.034-0.6035, w:1.207, h:1.207 },
-  { id:'blue-trench-bottom', name:'Blue trench', x:4.66-0.83, y:0.64-0.28, w:1.66, h:0.56 },
-  { id:'blue-trench-top', name:'Blue trench', x:4.66-0.83, y:7.42-0.28, w:1.66, h:0.56 },
-  { id:'red-trench-bottom', name:'Red trench', x:11.88-0.83, y:0.64-0.28, w:1.66, h:0.56 },
-  { id:'red-trench-top', name:'Red trench', x:11.88-0.83, y:7.42-0.28, w:1.66, h:0.56 },
-  { id:'blue-bump-bottom', name:'Blue bump', x:3.25-0.92, y:0.65-0.34, w:1.84, h:0.68 },
-  { id:'blue-bump-top', name:'Blue bump', x:3.25-0.92, y:6.82-0.34, w:1.84, h:0.68 },
-  { id:'red-bump-bottom', name:'Red bump', x:13.29-0.92, y:0.65-0.34, w:1.84, h:0.68 },
-  { id:'red-bump-top', name:'Red bump', x:13.29-0.92, y:6.82-0.34, w:1.84, h:0.68 },
+  { id:'blue-hub', name:'Blue HUB', x:4.62-0.5969, y:4.034-0.5969, w:1.1938, h:1.1938 },
+  { id:'red-hub', name:'Red HUB', x:11.92-0.5969, y:4.034-0.5969, w:1.1938, h:1.1938 },
+  { id:'blue-trench-bottom', name:'Blue trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:4.66-0.834, y:0.64-0.597, w:1.668, h:1.194 },
+  { id:'blue-trench-top', name:'Blue trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:4.66-0.834, y:7.42-0.597, w:1.668, h:1.194 },
+  { id:'red-trench-bottom', name:'Red trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:11.88-0.834, y:0.64-0.597, w:1.668, h:1.194 },
+  { id:'red-trench-top', name:'Red trench', kind:'trench', openingWidth:1.279, clearanceHeight:0.565, x:11.88-0.834, y:7.42-0.597, w:1.668, h:1.194 },
+  { id:'blue-bump-bottom', name:'Blue bump', kind:'bump', x:3.25-0.927, y:0.65-0.564, w:1.854, h:1.128 },
+  { id:'blue-bump-top', name:'Blue bump', kind:'bump', x:3.25-0.927, y:6.82-0.564, w:1.854, h:1.128 },
+  { id:'red-bump-bottom', name:'Red bump', kind:'bump', x:13.29-0.927, y:0.65-0.564, w:1.854, h:1.128 },
+  { id:'red-bump-top', name:'Red bump', kind:'bump', x:13.29-0.927, y:6.82-0.564, w:1.854, h:1.128 },
   { id:'blue-outpost', name:'Blue outpost', x:0.16, y:1.9, w:0.68, h:1.08 },
   { id:'red-outpost', name:'Red outpost', x:15.70, y:5.08, w:0.68, h:1.08 },
-  { id:'blue-depot', name:'Blue depot', x:0.42, y:0.65, w:0.72, h:0.55 },
-  { id:'red-depot', name:'Red depot', x:15.40, y:6.87, w:0.72, h:0.55 }
+  { id:'blue-depot', name:'Blue depot', x:0.42, y:0.65, w:1.067, h:0.686 },
+  { id:'red-depot', name:'Red depot', x:15.05, y:6.70, w:1.067, h:0.686 }
 ]);
 function catmullRom(points, spacing=0.045) {
   if(points.length<2)return points.map(p=>({...p}));
@@ -46,7 +46,7 @@ function pathGeometry(points) {
 function robotModel(v,intakeDeployed=false) {
   const length=positive(v.lengthM),width=positive(v.widthM);if(!length||!width)return null;
   const extension=intakeDeployed?(positive(v.intakeDeployedLengthM)||0):0;
-  return {frontHalf:length/2+extension,rearHalf:length/2,halfW:width/2,length,width,intakeDeployed};
+  return {frontHalf:length/2+extension,rearHalf:length/2,halfW:width/2,length,width,height:positive(v.heightM),intakeDeployed};
 }
 function cornersAt(p,heading,robot) {
   const c=Math.cos(heading),s=Math.sin(heading),out=[];
@@ -60,11 +60,15 @@ function polygonsIntersect(a,b) {
   return true;
 }
 function collisionCheck(samples,robot,obstacles=FIELD_OBSTACLES) {
-  const hits=new Set(),edges=new Set();
+  const hits=new Set(),edges=new Set(),terrain=new Set();
   for(const p of samples){const poly=cornersAt(p,p.heading,robot);if(poly.some(c=>c.x<0||c.y<0||c.x>FIELD.length||c.y>FIELD.width))edges.add('Field boundary');
-    for(const o of obstacles){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(poly,box))hits.add(o.name)}
+    for(const o of obstacles){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(!polygonsIntersect(poly,box))continue;
+      if(o.kind==='bump'){terrain.add(o.name);continue}
+      if(o.kind==='trench'&&robot.height&&robot.height<=o.clearanceHeight){const crossSpan=Math.abs(Math.cos(p.heading))*(robot.frontHalf+robot.rearHalf)+Math.abs(Math.sin(p.heading))*robot.width;if(crossSpan<=o.openingWidth){terrain.add(o.name+' (underpass)');continue}}
+      hits.add(o.name)
+    }
   }
-  return {obstacles:[...hits],boundaries:[...edges],clear:hits.size===0&&edges.size===0};
+  return {obstacles:[...hits],boundaries:[...edges],terrain:[...terrain],clear:hits.size===0&&edges.size===0};
 }
 function moduleRadius(v) {
   const xs=[Math.abs(Number(v.frontModuleX)||0),Math.abs(Number(v.rearModuleX)||0)].filter(x=>x>0);
@@ -93,7 +97,7 @@ function driveLimits(v) {
   const candidates=[tractionA,tipA,motorA,measuredA].filter(x=>x&&Number.isFinite(x));
   return {mass,tractionA,tipA,motorA,accel:candidates.length?Math.min(...candidates):null,estimatedCurrent,loadedVoltage};
 }
-function speedCaps(samples,v,limits) {
+function speedCaps(samples,v,limits,robot) {
   const measured=positive(v.measuredMaxSpeedMps),rpm=positive(v.motorFreeRpm),ratio=positive(v.driveReduction),wheel=positive(v.wheelDiameterM);
   const theoretical=rpm&&ratio&&wheel?rpm/ratio*Math.PI*wheel/60:null;
   const speedCap=Math.min(positive(v.pathMaxSpeedMps)||Infinity,measured||theoretical||Infinity);
@@ -101,7 +105,7 @@ function speedCaps(samples,v,limits) {
   const alpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
   const radius=moduleRadius(v),swerve=v.driveType==='swerve';
-  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
+  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);const footprint=cornersAt(p,p.heading,robot);for(const o of FIELD_OBSTACLES){if(o.kind==='bump'){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(footprint,box))cap=Math.min(cap,1.0)}}if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
@@ -118,7 +122,7 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   const clean=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),robot=robotModel(config,intakeDeployed);
   if(!robot)return {valid:false,error:'Set robot length and width in Robot Settings first.'};
   if(clean.length<2)return {valid:false,error:'Place a start and at least one waypoint.',robot};
-  const geometry=pathGeometry(clean),limits=driveLimits(config);speedCaps(geometry.samples,config,limits);
+  const geometry=pathGeometry(clean),limits=driveLimits(config);speedCaps(geometry.samples,config,limits,robot);
   const motion=parameterize(geometry.samples,config,limits),collision=collisionCheck(geometry.samples,robot,obstacles);
   const warnings=[];
   if(!limits.mass)warnings.push('Robot mass missing: motor-force and tipping estimates unavailable.');
@@ -127,10 +131,12 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if(!positive(config.measuredMaxSpeedMps))warnings.push('Speed uses theoretical no-load motor speed. Measure speed on carpet.');
   if(!positive(config.pathMaxSpeedMps)&&!positive(config.measuredMaxSpeedMps)&&!(positive(config.motorFreeRpm)&&positive(config.driveReduction)&&positive(config.wheelDiameterM)))warnings.push('Speed limit missing: route timing cannot be calculated.');
   if(!collision.clear)warnings.push('The configured robot footprint intersects a field obstacle or field boundary.');
+  if(collision.terrain.some(x=>x.includes('bump')))warnings.push('Route crosses a BUMP: speed is capped, but ramp dynamics and traction are simplified.');
+  if(collision.terrain.some(x=>x.includes('underpass')))warnings.push('Route passes beneath a TRENCH using the configured robot height and width clearance.');
   if(intakeDeployed&&!positive(config.intakeDeployedLengthM))warnings.push('Intake marked deployed but extension length is missing.');
   if(positive(config.intakeDeployTimeS))warnings.push('Intake deployment time is not scheduled; add mechanism actions before treating total time as complete.');
   const maxAlpha=positive(config.pathMaxAngularAccelRadS2)||positive(config.maxAngularAccelRadS2);
   if(maxAlpha&&motion.maxAlpha>maxAlpha*1.05)warnings.push('Generated angular acceleration exceeds the configured limit; reduce speed or smooth the route.');
   return {valid:true,points:geometry.samples,routeLength:geometry.length,robot,collision,motion,limits,warnings,
-    stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha}};
+    stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain}};
 }
