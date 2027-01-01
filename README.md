@@ -10,6 +10,8 @@ Team 4909's FRC autonomous route-planning workspace.
 - BUMPS are traversable terrain with a configurable crossing-speed cap; TRENCHES are passable only when configured robot height and projected width fit the published underpass clearance.
 - Curvature-based limits for centripetal acceleration and angular speed, plus swerve module-speed constraints from configured module geometry.
 - Forward/backward velocity parameterization using acceleration and braking limits.
+- Conservative collision inflation from pose standard deviations, heading uncertainty, camera latency, and control-loop period.
+- Collision-gated CSV export of sampled timed states (field X/Y in meters, heading, speed, curvature, and angular velocity).
 - Simplified motor-force, current-limit, battery-sag, friction, and center-of-gravity tipping estimates when the necessary configuration values are supplied.
 - Preserved 2025 REEFSCAPE replay at [reefscape.html](./reefscape.html).
 
@@ -17,7 +19,7 @@ Team 4909's FRC autonomous route-planning workspace.
 
 Configure the robot in [Robot Settings](./settings.html). The planner reads the same-origin \`bionicautos.robotConfig.v1\` localStorage profile. Open both pages in the same browser profile. Profiles can be exported/imported as JSON.
 
-Measured robot speed and acceleration are preferred. Motor-derived speed and acceleration are estimates. The motor estimate uses motor free RPM, stall torque/current, current limit, gear reduction, wheel diameter, motor count, drivetrain efficiency, robot mass, and an approximate battery resistance model. Traction and tipping caps require coefficient of friction, mass, CG height, wheelbase, and track width.
+Measured robot speed and acceleration are preferred. Motor-derived speed and acceleration are estimates. The motor estimate uses motor free RPM, stall torque/current, current limit, gear reduction, wheel diameter, motor count, drivetrain efficiency, robot mass, and an approximate battery resistance model. Traction and tipping caps require coefficient of friction, mass, CG height/offsets, wheelbase, and track width. Yaw acceleration also uses configured yaw inertia; swerve steering speed uses steering free RPM and reduction. Localization standard deviations and camera/control latency expand the collision envelope.
 
 ## Known limitations
 
@@ -27,7 +29,7 @@ This is a planning prototype, not a full physics simulator or competition-certif
 - The dynamics model is simplified. It does not yet model motor thermal limits, per-wheel current allocation, steering acceleration, wheel scrub, tire/carpet hysteresis, detailed voltage/current transients, suspension, or full rigid-body equations.
 - Center-of-gravity tipping limits are conservative approximations. Robot mass and CG should come from CAD or measurement.
 - Mechanism delay is not scheduled because route waypoints do not yet have mechanism actions.
-- The planner does not export PathPlanner or Choreo trajectories and does not generate robot code. Mechanism delays are not scheduled because waypoints do not yet have action annotations.
+- The CSV export is a sampled state table, not a native PathPlanner/Choreo file. It does not generate robot code or schedule mechanism actions. Mechanism delays are not scheduled because waypoints do not yet have action annotations.
 
 Use official [field CAD and drawings](https://www.firstinspires.org/resources/library/frc/playing-field), then validate paths in WPILib/PathPlanner or Choreo simulation and on the real robot under team supervision.
 
