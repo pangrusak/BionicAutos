@@ -20,7 +20,7 @@ function showRobotCadParts(){
 }
 $('#robotCadFilter').addEventListener('input',showRobotCadParts);
 function parseRobotFile(file){
-  const isGlb=/\\.glb$/i.test(file.name);
+  const isGlb=file.name.toLowerCase().endsWith('.glb');
   return new Promise((resolve,reject)=>{
     const worker=new Worker(isGlb?'./robot-glb-import-worker.js':'./robot-cad-import-worker.js',{type:'module'});
     worker.onmessage=e=>{worker.terminate();e.data.success?resolve(e.data):reject(Error(e.data.error||'Robot CAD import failed'))};
@@ -31,7 +31,7 @@ function parseRobotFile(file){
 $('#robotStepFile').addEventListener('change',async e=>{
   const file=e.target.files?.[0];if(!file)return;
   $('#robotCadStatus').textContent='Parsing robot assembly…';
-  $('#robotCadSummary').textContent=(/\\.glb$/i.test(file.name)?'Reading binary glTF mesh data for ':'Triangulating STEP assembly locally: ')+file.name+'.';
+  $('#robotCadSummary').textContent=(file.name.toLowerCase().endsWith('.glb')?'Reading binary glTF mesh data for ':'Triangulating STEP assembly locally: ')+file.name+'.';
   try{
     const parsed=await parseRobotFile(file);
     importedRobotCad={...parsed,parts:parsed.parts.map(p=>({...p,visible:true})),importedAt:new Date().toISOString()};
