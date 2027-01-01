@@ -30,6 +30,10 @@ This is a planning prototype, not a full physics simulator or competition-certif
 
 Use official [field CAD and drawings](https://www.firstinspires.org/resources/library/frc/playing-field), then validate paths in WPILib/PathPlanner or Choreo simulation and on the real robot under team supervision.
 
+## Planner tests
+
+Run the regression suite with `node --test planner-core.test.mjs`. GitHub Actions runs the same suite on pushes to `main`.
+
 ## 2025 archive
 
 The previous REEFSCAPE simulator remains at [reefscape.html](./reefscape.html). Its replay data and geometry are season-specific.
