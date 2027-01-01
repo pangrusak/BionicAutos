@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planRoute, trajectoryCsv } from './planner-core.mjs';
+import { planRoute, trajectoryCsv, getFieldModel } from './planner-core.mjs';
 
 const baseConfig={
   name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,heightM:0.5,
@@ -101,4 +101,15 @@ test('exports sampled timed states as a machine-readable CSV',()=>{
   assert.equal(lines.length,result.points.length+1);
   assert.match(lines[1],/^0\.000000,/);
   assert.throws(()=>trajectoryCsv({...result,collision:{clear:false}}));
+});
+
+test('selects the correct official field dimensions and perimeter coordinates',()=>{
+  const andymark=getFieldModel('andymark'),welded=getFieldModel('welded');
+  assert.ok(andymark.field.length<16.52&&andymark.field.length>16.50);
+  assert.ok(welded.field.length>16.53&&welded.field.length<16.55);
+  const blueHub=andymark.obstacles.find(o=>o.id==='blue-hub');
+  const redHub=andymark.obstacles.find(o=>o.id==='red-hub');
+  assert.ok(blueHub.x<redHub.x);
+  assert.ok(Math.abs((blueHub.x+blueHub.w/2)-4.61)<0.02);
+  assert.ok(Math.abs((redHub.x+redHub.w/2)-11.90)<0.02);
 });
