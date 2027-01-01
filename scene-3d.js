@@ -36,6 +36,6 @@ export function createScene3D(container){
   renderer.domElement.addEventListener('wheel',e=>{distance=clamp(distance*Math.exp(e.deltaY*.001),2,90);updateCamera()},{passive:true});
   renderer.domElement.addEventListener('dblclick',()=>{yaw=-.72;pitch=.83;distance=Math.max(length,width)*1.15;target.set(length/2,0,width/2);updateCamera()});
   renderer.domElement.style.touchAction='none';renderer.domElement.setAttribute('aria-label','Interactive three dimensional field viewer. Drag to orbit, shift-drag or right-drag to pan, scroll to zoom.');
-  const api={async update(state){await rebuild(state)},play(){playing=true},pause(){playing=false},reset(){playhead=0;if(robotMesh&&route[0])robotMesh.position.set(route[0].x,0,route[0].y)},dispose(){cancelAnimationFrame(raf);resizeObserver.disconnect();renderer.dispose();clearGroup(root)}};
+  const api={async update(state){await rebuild(state)},play(){playing=true},pause(){playing=false},reset(){playhead=0;if(robotMesh&&route[0])robotMesh.position.set(route[0].x,0,route[0].y)},resetCamera(){yaw=-.72;pitch=.83;distance=Math.max(length,width)*1.15;target.set(length/2,0,width/2);updateCamera()},dispose(){cancelAnimationFrame(raf);resizeObserver.disconnect();renderer.dispose();clearGroup(root)}};
   api.update({field:{length,width},obstacles:[]});raf=requestAnimationFrame(animate);return api;
 }
