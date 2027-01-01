@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { planRoute } from './planner-core.mjs';
 
 const baseConfig={
-  name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,
+  name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,heightM:0.5,
   wheelbaseM:0.62,trackWidthM:0.62,cgHeightM:0.28,wheelCoF:1.0,
   measuredMaxSpeedMps:3.5,maxAccelerationMps2:2.0,maxDecelerationMps2:2.2,
   maxAngularSpeedRadS:5,maxAngularAccelRadS2:8,maxCentripetalAccelMps2:3.0,
@@ -51,4 +51,21 @@ test('curvature reduces the permitted speed on a turning path',()=>{
   const result=planRoute({config:{...baseConfig,maxCentripetalAccelMps2:0.6,maxAngularSpeedRadS:1.2},points:[{x:1.5,y:2},{x:2.5,y:3},{x:3.5,y:2}]});
   assert.equal(result.valid,true);
   assert.ok(result.motion.peak<baseConfig.pathMaxSpeedMps);
+});
+
+test('treats bumps as traversable terrain with a reduced speed cap',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:2.5,y:0.65},{x:4.5,y:0.65}]});
+  assert.equal(result.valid,true);
+  assert.equal(result.collision.clear,true);
+  assert.ok(result.collision.terrain.includes('Blue bump'));
+  assert.ok(result.motion.peak<=1.01);
+});
+
+test('allows a robot under the trench only when height and opening width fit',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:4.66,y:1.4},{x:4.66,y:2.4}]});
+  assert.equal(result.valid,true);
+  assert.equal(result.collision.clear,true);
+  assert.ok(result.collision.terrain.some(x=>x.includes('underpass')));
+  const tooTall=planRoute({config:{...baseConfig,heightM:0.7},points:[{x:4.66,y:1.4},{x:4.66,y:2.4}]});
+  assert.ok(tooTall.collision.obstacles.includes('Blue trench'));
 });
