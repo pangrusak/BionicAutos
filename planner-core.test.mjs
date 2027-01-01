@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { planRoute } from './planner-core.mjs';
+
+const baseConfig={
+  name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,
+  wheelbaseM:0.62,trackWidthM:0.62,cgHeightM:0.28,wheelCoF:1.0,
+  measuredMaxSpeedMps:3.5,maxAccelerationMps2:2.0,maxDecelerationMps2:2.2,
+  maxAngularSpeedRadS:5,maxAngularAccelRadS2:8,maxCentripetalAccelMps2:3.0,
+  pathMaxSpeedMps:3.0,pathMaxAccelMps2:2.0,pathMaxDecelMps2:2.2,
+  moduleCount:4,frontModuleX:0.31,rearModuleX:-0.31,leftModuleY:0.31,rightModuleY:-0.31
+};
+
+test('creates a finite trajectory for a valid straight route',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4}]});
+  assert.equal(result.valid,true);
+  assert.ok(result.routeLength>1.1&&result.routeLength<1.3);
+  assert.ok(Number.isFinite(result.motion.time)&&result.motion.time>0);
+  assert.equal(result.collision.clear,true);
+});
+
+test('detects the configured robot rectangle intersecting a hub',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:3.4,y:4.034},{x:5.8,y:4.034}]});
+  assert.equal(result.valid,true);
+  assert.ok(result.collision.obstacles.includes('Blue HUB'));
+});
+
+test('detects a robot footprint extending beyond the field boundary',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:0.25,y:4},{x:1.5,y:4}]});
+  assert.equal(result.valid,true);
+  assert.ok(result.collision.boundaries.includes('Field boundary'));
+});
+
+test('does not invent travel time when acceleration data is absent',()=>{
+  const config={...baseConfig,maxAccelerationMps2:undefined,pathMaxAccelMps2:undefined,maxDecelerationMps2:undefined,pathMaxDecelMps2:undefined};
+  const result=planRoute({config,points:[{x:1.2,y:4},{x:2.4,y:4}]});
+  assert.equal(result.motion.time,null);
+  assert.ok(result.warnings.some(w=>w.includes('Acceleration missing')));
+});
+
+test('models the deployed intake as a front-only extension',()=>{
+  const config={...baseConfig,intakeDeployedLengthM:0.5};
+  const retracted=planRoute({config,points:[{x:1.2,y:4},{x:2.4,y:4}],intakeDeployed:false});
+  const deployed=planRoute({config,points:[{x:1.2,y:4},{x:2.4,y:4}],intakeDeployed:true});
+  assert.equal(retracted.robot.frontHalf,0.4);
+  assert.equal(deployed.robot.frontHalf,0.9);
+  assert.equal(deployed.robot.rearHalf,0.4);
+});
