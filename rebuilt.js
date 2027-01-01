@@ -19,8 +19,8 @@ rect(7.42,2.0,1.7,4.05,'#c9b96e','#9b8843');for(let row=0;row<12;row++)for(let c
 rect(.16,1.9,.68,1.08,'#8b9189','#343d36');text('OUTPOST',.5,3.18,8);rect(15.7,5.08,.68,1.08,'#8b9189','#343d36');text('OUTPOST',16.04,4.88,8);
 rect(.42,.65,.72,.55,'#d2b94f','#776a37');text('DEPOT',.78,1.37,8);rect(15.4,6.87,.72,.55,'#d2b94f','#776a37');text('DEPOT',15.76,6.66,8);
 // Four bumps and four trenches, positioned from the official field overview.
-for(const x of [2.5,6.0,10.55,14.05])for(const y of [.16,7.55])rect(x-.42,y-.09,.84,.18,'#d2b84e','#8c7730');
-for(const x of [2.5,6.0,10.55,14.05])for(const y of [.47,7.29])rect(x-.42,y-.055,.84,.11,'#737d76','#455149');
+for(const [x,y] of [[4.62,1.25],[4.62,6.82],[11.92,1.25],[11.92,6.82]])rect(x-.92,y-.34,1.84,.68,'#d2b84e','#8c7730');
+for(const [x,y] of [[3.25,1.25],[3.25,6.82],[13.29,1.25],[13.29,6.82]])rect(x-.83,y-.28,1.66,.56,'#737d76','#455149');
 text('SCORING TABLE',FIELD.length/2,.02,10,'#26332b');
 text('RED ALLIANCE',1.2,4.05,10,red);text('BLUE ALLIANCE',15.3,4.05,10,blue);
 // Routes are stored in field coordinates. Red view is rotated 180 degrees.
