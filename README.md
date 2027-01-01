@@ -24,7 +24,7 @@ Measured robot speed and acceleration are preferred. Motor-derived speed and acc
 ## Known limitations
 
 This is a planning prototype, not a full physics simulator or competition-certified path generator:
-- The field dimensions and AprilTag coordinate frame are based on FIRST's 2026 official references. Hub centers and trench centerlines use FIRST's published AprilTag coordinates. Hub, BUMP, TRENCH, and DEPOT dimensions use nominal game-manual measurements. Exact field-element placements, perimeter variants, and outpost/tower geometry still need the official CAD/STEP model.
+- The field dimensions and AprilTag coordinate frame are based on FIRST's 2026 official references. Hub centers and trench centerlines use FIRST's published AprilTag coordinates. Hub, BUMP, TRENCH, and DEPOT dimensions use nominal game-manual measurements. The official STEP model is linked below but has not yet been parsed into the planner. BUMP centers and several perimeter/outpost/depot/tower footprints remain approximate; use the CAD model before relying on clearance checks near those elements.
 - The spline can overshoot between sparse or sharply turning waypoints. Add enough points to define the intended route and inspect the plotted path.
 - The dynamics model is simplified. It does not yet model motor thermal limits, per-wheel current allocation, steering acceleration, wheel scrub, tire/carpet hysteresis, detailed voltage/current transients, suspension, or full rigid-body equations.
 - Center-of-gravity tipping limits are conservative approximations. Robot mass and CG should come from CAD or measurement.
@@ -47,4 +47,5 @@ The previous REEFSCAPE simulator remains at [reefscape.html](./reefscape.html). 
 
 - [2026 REBUILT game manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf)
 - [FIRST official playing-field assets](https://www.firstinspires.org/resources/library/frc/playing-field)
+- [Official 2026 REBUILT field STEP model](https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/FE-2026-rev-rebuilt-playing-field.step)
 - [2026 field dimension drawings](https://firstfrc.blob.core.windows.net/frc2026/FieldAssets/2026-field-dimension-dwgs.pdf)
