@@ -163,7 +163,7 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if((positive(config.controlPeriodMs)||0)>20)warnings.push('Configured control period exceeds 20 ms; controller response may reduce practical path accuracy.');
   const maxAlpha=Math.min(positive(config.pathMaxAngularAccelRadS2)||positive(config.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha??Infinity);
   if(Number.isFinite(maxAlpha)&&motion.maxAlpha>maxAlpha*1.05)warnings.push('Generated angular acceleration exceeds the configured limit; reduce speed or smooth the route.');
-  return {valid:true,points:geometry.samples,routeLength:geometry.length,robot,collision,motion,limits,warnings,
+  return {valid:true,points:geometry.samples,waypoints:clean.map(p=>({x:p.x,y:p.y})),routeLength:geometry.length,robot,collision,motion,limits,warnings,
     stats:{peakSpeed:motion.peak,estimatedTime:motion.time,maximumAngularAcceleration:motion.maxAlpha,terrain:collision.terrain,localizationMargin:robot.uncertaintyMargin}};
 }
 
