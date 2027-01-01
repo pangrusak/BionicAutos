@@ -15,6 +15,14 @@ Team 4909's FRC autonomous route-planning workspace.
 - Simplified motor-force, current-limit, battery-sag, friction, and center-of-gravity tipping estimates when the necessary configuration values are supplied.
 - Preserved 2025 REEFSCAPE replay at [reefscape.html](./reefscape.html).
 
+## Interactive 3D workspace
+
+The 2026 planner now includes an interactive Three.js field view. Use **Open 3D view** in the main planner to orbit, pan, and zoom the field, inspect imported STEP triangle meshes, and play the planned route with a 3D robot envelope. Drag to orbit, Shift-drag or right-drag to pan, scroll to zoom, and double-click to reset the camera. The viewer uses the same field dimensions, route, robot footprint, and imported CAD data as the 2D planner.
+
+The STEP worker now retains triangulated mesh positions and indices for 3D rendering in the browser's IndexedDB model. Field-only visual meshes are deliberately excluded from the existing 2.5D obstacle list.
+
+This is the first 3D foundation, not the completed full simulator. The robot in the 3D planner is currently a dimensioned proxy, not a robot STEP assembly. Collision gating still uses the existing 2.5D footprint/height approximation. Continuous triangle-mesh collision, articulated mechanism CAD, contact/rigid-body physics, motor and wheel dynamics, and validated mechanism animation are not implemented yet.
+
 ## Robot settings
 
 Configure the robot in [Robot Settings](./settings.html). The planner reads the same-origin \`bionicautos.robotConfig.v1\` localStorage profile. Open both pages in the same browser profile. Profiles can be exported/imported as JSON.
