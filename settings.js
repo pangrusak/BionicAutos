@@ -88,6 +88,7 @@ const groups=[
 {title:'Software and field assumptions',desc:'Record the coordinate conventions and software constraints used by the planner.',fields:[
 ['robotFrontConvention','Robot +X direction','select','','','Coordinate convention for robot-relative axes.',[['','Select convention'],['front','Toward robot front'],['other','Other (document in notes)']]],
 ['fieldOrigin','Field coordinate origin','select','','','Coordinate origin used by paths.',[['','Select origin'],['blue','Blue alliance field corner'],['center','Field center'],['custom','Custom (document in notes)']]],
+['fieldPerimeterType','Event field perimeter','select','','','Choose the perimeter actually installed at your event. NE FIRST commonly uses AndyMark; confirm with the event field.',[['','Default to AndyMark'],['andymark','AndyMark perimeter'],['welded','Welded perimeter']],
 ['fieldLengthM','Field length','number','m','', 'Use official season field dimensions.'],
 ['fieldWidthM','Field width','number','m','', 'Use official season field dimensions.'],
 ['softwareStack','Robot software / path stack','text','','','e.g. WPILib + PathPlanner, Choreo.'],
