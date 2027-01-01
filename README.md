@@ -4,7 +4,7 @@ Team 4909's FRC autonomous route-planning workspace.
 
 ## 2026 REBUILT planner
 
-- Alliance-aware field coordinates using FIRST's published 2026 welded-field AprilTag frame (Blue at X=0, Red at X=651.22 in).
+- Alliance-aware field coordinates using FIRST's published 2026 AprilTag frame (Blue at X=0, Red at maximum X), with selectable welded and AndyMark perimeter dimensions. The planner defaults to AndyMark, which FIRST lists for NE FIRST; confirm the actual event perimeter.
 - Smoothed Catmull-Rom waypoint paths sampled at approximately 4.5 cm intervals.
 - Rectangular robot-footprint collision checks using oriented polygon intersection, including the optional front-only deployed-intake extension and field boundaries.
 - BUMPS are traversable terrain with a configurable crossing-speed cap; TRENCHES are passable only when configured robot height and projected width fit the published underpass clearance.
