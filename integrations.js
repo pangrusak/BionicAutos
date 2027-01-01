@@ -28,14 +28,6 @@ function parseRobotFile(file){
     file.arrayBuffer().then(buffer=>worker.postMessage({buffer,fileName:file.name},[buffer])).catch(e=>{worker.terminate();reject(e)});
   });
 }
-function parseRobotStep(file){
-  return new Promise((resolve,reject)=>{
-    const worker=new Worker('./robot-cad-import-worker.js',{type:'module'});
-    worker.onmessage=e=>{worker.terminate();e.data.success?resolve(e.data):reject(Error(e.data.error||'Robot CAD import failed'))};
-    worker.onerror=e=>{worker.terminate();reject(Error(e.message||'Robot CAD worker failed'))};
-    file.arrayBuffer().then(buffer=>worker.postMessage({buffer,fileName:file.name},[buffer])).catch(e=>{worker.terminate();reject(e)});
-  });
-}
 $('#robotStepFile').addEventListener('change',async e=>{
   const file=e.target.files?.[0];if(!file)return;
   $('#robotCadStatus').textContent='Parsing robot assembly…';
@@ -45,7 +37,7 @@ $('#robotStepFile').addEventListener('change',async e=>{
     importedRobotCad={...parsed,parts:parsed.parts.map(p=>({...p,visible:true})),importedAt:new Date().toISOString()};
     await saveRobotCad(importedRobotCad);
     $('#robotCadStatus').textContent='Robot CAD saved · '+parsed.partCount+' meshes';
-    $('#robotCadSummary').textContent='Assembly bounds '+fmt(parsed.bounds.length)+' × '+fmt(parsed.bounds.width)+' × '+fmt(parsed.bounds.height)+' m · '+parsed.meshCount+' source meshes · '+parsed.partCount+' retained components. Open the REBUILT planner and switch to 3D. Imported as '+(parsed.format==='glb'?'GLB':'STEP')+'.'';
+    $('#robotCadSummary').textContent='Assembly bounds '+fmt(parsed.bounds.length)+' × '+fmt(parsed.bounds.width)+' × '+fmt(parsed.bounds.height)+' m · '+parsed.meshCount+' source meshes · '+parsed.partCount+' retained components. Open the REBUILT planner and switch to 3D. Imported as '+(parsed.format==='glb'?'GLB':'STEP')+'.';
     showRobotCadParts();
   }catch(error){$('#robotCadStatus').textContent='Robot CAD import failed';$('#robotCadSummary').textContent=error.message}
   e.target.value='';
