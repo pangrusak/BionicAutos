@@ -70,19 +70,19 @@ function collisionCheck(samples,robot,obstacles=FIELD_OBSTACLES) {
   }
   return {obstacles:[...hits],boundaries:[...edges],terrain:[...terrain],clear:hits.size===0&&edges.size===0};
 }
-function moduleRadius(v) {
-  const xs=[Math.abs(Number(v.frontModuleX)||0),Math.abs(Number(v.rearModuleX)||0)].filter(x=>x>0);
-  const ys=[Math.abs(Number(v.leftModuleY)||0),Math.abs(Number(v.rightModuleY)||0)].filter(y=>y>0);
-  if(xs.length&&ys.length)return Math.hypot(Math.max(...xs),Math.max(...ys));
-  const wb=positive(v.wheelbaseM),tw=positive(v.trackWidthM);return wb&&tw?Math.hypot(wb/2,tw/2):null;
+function modulePositions(v) {
+  let xs=[Number(v.frontModuleX),Number(v.rearModuleX)].filter(Number.isFinite),ys=[Number(v.leftModuleY),Number(v.rightModuleY)].filter(Number.isFinite);
+  if(xs.length<2||ys.length<2){const wb=positive(v.wheelbaseM),tw=positive(v.trackWidthM);if(!wb||!tw)return [];xs=[wb/2,-wb/2];ys=[tw/2,-tw/2]}
+  return xs.flatMap(x=>ys.map(y=>({x,y})));
 }
+function moduleRadius(v) {const positions=modulePositions(v);return positions.length?Math.max(...positions.map(p=>Math.hypot(p.x,p.y))):null;}
 function driveLimits(v) {
   const mass=positive(v.massKg),mu=positive(v.wheelCoF),measuredA=positive(v.maxAccelerationMps2);
   let tractionA=mu?mu*G:null,tipA=null;
-  const cg=positive(v.cgHeightM),wb=positive(v.wheelbaseM),tw=positive(v.trackWidthM);
-  if(cg&&(wb||tw)){const c=[wb?G*wb/(2*cg):Infinity,tw?G*tw/(2*cg):Infinity];tipA=Math.min(...c);if(tractionA)tractionA=Math.min(tractionA,tipA)}
+  const cg=positive(v.cgHeightM),wb=positive(v.wheelbaseM),tw=positive(v.trackWidthM),cgX=Math.abs(Number(v.cgForwardM)||0),cgY=Math.abs(Number(v.cgLeftM)||0);
+  if(cg&&(wb||tw)){const c=[wb?G*Math.max(0,wb/2-cgX)/cg:Infinity,tw?G*Math.max(0,tw/2-cgY)/cg:Infinity];tipA=Math.min(...c);if(tractionA)tractionA=Math.min(tractionA,tipA)}
   const rpm=positive(v.motorFreeRpm),stallTorque=positive(v.motorStallTorqueNm),stallCurrent=positive(v.motorStallCurrentA),ratio=positive(v.driveReduction),wheel=positive(v.wheelDiameterM);
-  let motorA=null,estimatedCurrent=null,loadedVoltage=null;
+  let motorA=null,motorYawAlpha=null,estimatedCurrent=null,loadedVoltage=null;
   if(mass&&rpm&&stallTorque&&stallCurrent&&ratio&&wheel){
     const motorLimit=positive(v.driveCurrentLimitA)||stallCurrent,motors=positive(v.motorsPerModule)||1,modules=positive(v.moduleCount)||4;
     const motorCount=(v.driveType==='differential'?2:modules)*motors,eff=Math.min(1,positive(v.driveEfficiency)||0.85),controllerEff=Math.min(1,positive(v.controllerEfficiency)||0.95);
@@ -93,23 +93,26 @@ function driveLimits(v) {
     const nominal=positive(v.nominalVoltageV)||12,resistance=Number(v.batteryResistanceOhm)>0?Number(v.batteryResistanceOhm):0;
     loadedVoltage=Math.max(positive(v.minOperatingVoltageV)||6,nominal-resistance*estimatedCurrent);
     motorA=force/mass*Math.min(1,loadedVoltage/nominal);
+    const inertia=positive(v.momentInertiaKgM2),lever=moduleRadius(v);if(inertia&&lever)motorYawAlpha=mass*motorA*lever*0.7/inertia;
   }
   const candidates=[tractionA,tipA,motorA,measuredA].filter(x=>x&&Number.isFinite(x));
-  return {mass,tractionA,tipA,motorA,accel:candidates.length?Math.min(...candidates):null,estimatedCurrent,loadedVoltage};
+  return {mass,tractionA,tipA,motorA,motorYawAlpha,accel:candidates.length?Math.min(...candidates):null,estimatedCurrent,loadedVoltage};
 }
 function speedCaps(samples,v,limits,robot) {
   const measured=positive(v.measuredMaxSpeedMps),rpm=positive(v.motorFreeRpm),ratio=positive(v.driveReduction),wheel=positive(v.wheelDiameterM);
   const theoretical=rpm&&ratio&&wheel?rpm/ratio*Math.PI*wheel/60:null;
   const speedCap=Math.min(positive(v.pathMaxSpeedMps)||Infinity,measured||theoretical||Infinity);
   const omega=positive(v.pathMaxAngularSpeedRadS)||positive(v.maxAngularSpeedRadS)||Infinity;
-  const alpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
+  const configuredAlpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
+  const alpha=Math.min(configuredAlpha,limits.motorYawAlpha||Infinity);
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
-  const radius=moduleRadius(v),swerve=v.driveType==='swerve';
-  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);const footprint=cornersAt(p,p.heading,robot);for(const o of FIELD_OBSTACLES){if(o.kind==='bump'){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(footprint,box))cap=Math.min(cap,positive(v.bumpSpeedCapMps)||1.0)}}if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
+  const radius=moduleRadius(v),positions=modulePositions(v),swerve=v.driveType==='swerve';
+  const steerRpm=positive(v.steerFreeRpm),steerRatio=positive(v.steerReduction),steerOmega=steerRpm&&steerRatio?steerRpm/steerRatio*2*Math.PI/60:null;
+  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);const footprint=cornersAt(p,p.heading,robot);for(const o of FIELD_OBSTACLES){if(o.kind==='bump'){const box=[{x:o.x,y:o.y},{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];if(polygonsIntersect(footprint,box))cap=Math.min(cap,positive(v.bumpSpeedCapMps)||1.0)}}if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}if(swerve&&steerOmega&&positions.length&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s;if(ds>1e-6){for(const m of positions){const angle=p=>Math.atan2(p.curvature*m.x,1-p.curvature*m.y);let d=angle(b)-angle(a);while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;const rate=Math.abs(d/ds);if(rate>1e-5)cap=Math.min(cap,steerOmega/rate)}}}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
-  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel,alpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
+  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel,alpha=Math.min(positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity,limits.motorYawAlpha||Infinity);
   const speeds=samples.map(p=>p.speedLimit);speeds[0]=0;speeds[n-1]=0;
   if(!Number.isFinite(accel)||!Number.isFinite(decel)||Math.max(...speeds)<=1e-6)return {time:null,peak:Math.max(...speeds),maxAlpha:0};
   for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s,k=Math.max(Math.abs(samples[i].curvature),Math.abs(samples[i-1].curvature)),a=Math.min(accel,k>1e-6?alpha/k:Infinity);speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i-1]**2+2*a*ds)))}
