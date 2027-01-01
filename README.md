@@ -24,7 +24,7 @@ Measured robot speed and acceleration are preferred. Motor-derived speed and acc
 ## Known limitations
 
 This is a planning prototype, not a full physics simulator or competition-certified path generator:
-- The field dimensions and AprilTag coordinate frame are based on FIRST's 2026 official references. Hub centers and trench centerlines use FIRST's published AprilTag coordinates. Hub, BUMP, TRENCH, and DEPOT dimensions use nominal game-manual measurements. The official STEP model is linked below but has not yet been parsed into the planner. BUMP centers and several perimeter/outpost/depot/tower footprints remain approximate; use the CAD model before relying on clearance checks near those elements.
+- Without an imported CAD file, the built-in field model uses nominal game-manual dimensions and approximate placements. Open [Integrations](./integrations.html), fetch or select FIRST's official STEP file, and import it with the browser-based Open CASCADE worker. The importer derives 2D convex-hull footprints from named CAD meshes, lets you classify/enable components, and stores the selected geometry in this browser's IndexedDB. The planner then uses those CAD polygons for rendering, collision checks, and BUMP/TRENCH terrain rules. Verify X/Y orientation and component classification before trusting clearances. Unknown parts are disabled by default; irregular parts are conservatively represented by convex hulls.
 - The spline can overshoot between sparse or sharply turning waypoints. Add enough points to define the intended route and inspect the plotted path.
 - The dynamics model is simplified. It does not yet model motor thermal limits, per-wheel current allocation, steering acceleration, wheel scrub, tire/carpet hysteresis, detailed voltage/current transients, suspension, or full rigid-body equations.
 - Center-of-gravity tipping limits are conservative approximations. Robot mass and CG should come from CAD or measurement.
@@ -34,6 +34,13 @@ This is a planning prototype, not a full physics simulator or competition-certif
 Use official [field CAD and drawings](https://www.firstinspires.org/resources/library/frc/playing-field), then validate paths in WPILib/PathPlanner or Choreo simulation and on the real robot under team supervision.
 
 BUMPS are not treated as solid obstacles because robots drive over them; their speed cap defaults to 1.0 m/s and can be changed in Robot Settings. TRENCH underpasses use the game-manual 22.25 in height and 50.34 in opening-width limits. The robot must have a valid configured height to receive underpass clearance.
+
+## CAD and robot-code integrations
+
+- STEP import uses `@sunbox/occt-import-js` 0.0.29 (Open CASCADE WebAssembly) in a module worker. The official FIRST STEP asset is linked below. If browser CORS prevents direct fetch, download the file from FIRST and select it locally. CAD geometry is not uploaded; it is stored in IndexedDB in the current browser.
+- The importer checks the CAD model's XY extents against the selected field perimeter, supports X/Y flips for AprilTag-frame alignment, and exposes component classification (solid, HUB, BUMP, TRENCH, outpost, depot, tower, or ignore). It creates 2D convex-hull footprints from triangulated mesh vertices. This is a conservative 2D approximation, not full 3D continuous collision detection; review the part list and verify the alliance/table-side orientation.
+- Robot code can be scanned from a GitHub repository or a local directory. Public GitHub repositories use raw file reads; private repositories require a read-only Contents token which is used in memory only. Local directory handles are saved in this browser where the File System Access API is supported. The scanner recognizes selected Java/C++/JSON/YAML/TOML constant names and explicit unit conversions, then requires review before applying values. It does not execute or build code, infer unrecognized constants, or sync commits automatically.
+- Code scanning is heuristic. Imported constants should be compared with the actual robot code, measured robot, and deployed revision. No code is uploaded or pushed by this feature.
 
 ## Planner tests
 
