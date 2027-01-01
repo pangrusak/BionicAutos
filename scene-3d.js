@@ -13,7 +13,8 @@ export function createScene3D(container){
   const hemi=new THREE.HemisphereLight('#e9f4e5','#273329',2.0);scene.add(hemi);
   const sun=new THREE.DirectionalLight('#fff1d7',2.6);sun.position.set(-8,16,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
   const root=new THREE.Group();scene.add(root);
-  let width=8.07,length=16.54,route=[],robotMesh=null,routeLine=null,fieldCad=null,robotCadSource=null,robotCadGroup=new THREE.Group(),playing=false,playhead=0,lastFrame=0,raf=0;\n  scene.add(robotCadGroup);
+  let width=8.07,length=16.54,route=[],robotMesh=null,routeLine=null,fieldCad=null,robotCadSource=null,robotCadGroup=new THREE.Group(),playing=false,playhead=0,lastFrame=0,raf=0;
+  scene.add(robotCadGroup);
   let yaw=-.72,pitch=.83,distance=19,target=new THREE.Vector3(length/2,0,width/2),drag=null;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material.floor);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;root.add(floor);
   const grid=new THREE.GridHelper(20,40,'#526052','#526052');grid.position.y=.012;root.add(grid);
