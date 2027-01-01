@@ -147,6 +147,7 @@ export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FI
   if(!positive(config.wheelCoF))warnings.push('Wheel-carpet friction missing: traction limit unavailable.');
   if(!limits.accel)warnings.push('Acceleration missing: enter measured acceleration or motor specifications.');
   if(!positive(config.measuredMaxSpeedMps))warnings.push('Speed uses theoretical no-load motor speed. Measure speed on carpet.');
+  if(config.fieldOrigin==='custom'&&(!Number.isFinite(Number(config.fieldOriginOffsetXM))||!Number.isFinite(Number(config.fieldOriginOffsetYM))))warnings.push('Custom export origin requires both X and Y offsets.');
   if(!positive(config.pathMaxSpeedMps)&&!positive(config.measuredMaxSpeedMps)&&!(positive(config.motorFreeRpm)&&positive(config.driveReduction)&&positive(config.wheelDiameterM)))warnings.push('Speed limit missing: route timing cannot be calculated.');
   if(!collision.clear)warnings.push('The configured robot footprint intersects a field obstacle or field boundary.');
   if(collision.terrain.some(x=>x.includes('bump')))warnings.push('Route crosses a BUMP: speed is capped, but ramp dynamics and traction are simplified.');
