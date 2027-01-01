@@ -69,3 +69,17 @@ test('allows a robot under the trench only when height and opening width fit',()
   const tooTall=planRoute({config:{...baseConfig,heightM:0.7},points:[{x:4.66,y:1.4},{x:4.66,y:2.4}]});
   assert.ok(tooTall.collision.obstacles.includes('Blue trench'));
 });
+
+test('uses motor torque and yaw inertia to estimate angular acceleration',()=>{
+  const config={...baseConfig,motorFreeRpm:6000,motorStallTorqueNm:7,motorStallCurrentA:366,driveReduction:6.75,wheelDiameterM:0.1016,motorsPerModule:1,driveCurrentLimitA:40,driveEfficiency:0.85,controllerEfficiency:0.95,momentInertiaKgM2:8,batteryResistanceOhm:0.02,nominalVoltageV:12,minOperatingVoltageV:7};
+  const result=planRoute({config,points:[{x:1.5,y:2},{x:2.5,y:3},{x:3.5,y:2}]});
+  assert.ok(Number.isFinite(result.limits.motorA)&&result.limits.motorA>0);
+  assert.ok(Number.isFinite(result.limits.motorYawAlpha)&&result.limits.motorYawAlpha>0);
+});
+
+test('limits swerve path speed using steering free speed and reduction',()=>{
+  const points=[{x:1.5,y:2},{x:2.5,y:3},{x:3.5,y:2}];
+  const normal=planRoute({config:baseConfig,points});
+  const slowSteering=planRoute({config:{...baseConfig,steerFreeRpm:60,steerReduction:10},points});
+  assert.ok(slowSteering.motion.peak<normal.motion.peak);
+});
