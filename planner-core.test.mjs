@@ -54,7 +54,7 @@ test('curvature reduces the permitted speed on a turning path',()=>{
 });
 
 test('treats bumps as traversable terrain with a reduced speed cap',()=>{
-  const result=planRoute({config:baseConfig,points:[{x:2.5,y:0.65},{x:4.5,y:0.65}]});
+  const result=planRoute({config:baseConfig,points:[{x:3.5,y:1.25},{x:5.7,y:1.25}]});
   assert.equal(result.valid,true);
   assert.equal(result.collision.clear,true);
   assert.ok(result.collision.terrain.includes('Blue bump'));
