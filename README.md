@@ -17,6 +17,12 @@ The REBUILT workspace is a route sketcher, not a physics or game simulator. Fiel
 
 Before using a route for robot code, replace the diagram-derived field layout with coordinates from FIRST's official [field dimension drawings and CAD assets](https://www.firstinspires.org/resources/library/frc/playing-field), add the current robot CAD dimensions and drivetrain constraints, and validate generated trajectories in simulation and on the real robot under appropriate supervision.
 
+## Robot configuration
+
+Open [Robot Settings](./settings.html) to enter the robot's physical dimensions, mass and center of gravity, drivetrain geometry, motor specifications, electrical limits, measured motion constraints, localization sensors, mechanism envelopes, and software/field assumptions. Profiles autosave in the current browser and can be exported/imported as JSON. Unknown values remain blank rather than being guessed.
+
+The settings page currently stores the configuration locally; the route sketcher does not yet consume these values for collision checking or trajectory generation. That integration is a separate next step.
+
 ## 2025 archive
 
 The previous REEFSCAPE simulator remains available at [reefscape.html](./reefscape.html). Its 2025 replay data, statistics, robot model, and field geometry are season-specific and are not reused as REBUILT data.
