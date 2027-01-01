@@ -4,24 +4,34 @@ BionicAutos is Team 4909's workspace for FRC autonomous strategy and route plann
 
 ## Current season: 2026 REBUILT
 
-The default page is a lightweight REBUILT field workspace. It includes:
-- A top-down field overview based on the 2026 REBUILT game manual's field illustration.
-- Red/blue alliance orientation.
-- Click-to-place robot start and route waypoints.
-- A concise overview of the 2026 match periods and scoring concepts.
+The default page is a REBUILT field workspace with:
+- Red/blue alliance orientation and click-to-place robot start / route waypoints.
+- A robot footprint loaded from the saved Robot Settings profile.
+- Approximate obstacle-clearance warnings using the configured robot dimensions.
+- Route distance and simplified motion-time estimates using configured speed and acceleration limits.
 - A preserved 2025 REEFSCAPE replay and analysis page at [reefscape.html](./reefscape.html).
 
-## Current limitations
+## Robot configuration and planner integration
 
-The REBUILT workspace is a route sketcher, not a physics or game simulator. Field element placement is approximate and must not be used as dimensioned CAD. It does not currently perform collision checking, trajectory generation, robot-dynamics simulation, game-piece simulation, or scoring prediction. It intentionally does not draw a robot footprint because a verified 2026 Team 4909 robot configuration has not been added.
+Open [Robot Settings](./settings.html) to enter robot dimensions, mass and center of gravity, drivetrain geometry, motor specifications, electrical limits, measured motion constraints, localization sensors, mechanism envelopes, and software/field assumptions. Profiles autosave in the current browser under \`bionicautos.robotConfig.v1\` and can be exported/imported as JSON.
 
-Before using a route for robot code, replace the diagram-derived field layout with coordinates from FIRST's official [field dimension drawings and CAD assets](https://www.firstinspires.org/resources/library/frc/playing-field), add the current robot CAD dimensions and drivetrain constraints, and validate generated trajectories in simulation and on the real robot under appropriate supervision.
+The planner reads that same-origin profile and uses:
+- Overall length and width to draw a robot footprint at the selected start pose.
+- Overall dimensions to create a conservative circular clearance envelope for route checks against the current approximate field obstacle map.
+- Planner speed/acceleration/deceleration caps, falling back to measured limits, to estimate route travel time.
+- Motor free RPM, reduction, and wheel diameter only as a theoretical speed fallback when no measured speed is entered.
 
-## Robot configuration
+The profile is browser-local. Open the settings and planner pages on the same origin and in the same browser profile. After editing settings in another tab, the planner reloads the profile automatically; use **Reload profile** if needed.
 
-Open [Robot Settings](./settings.html) to enter the robot's physical dimensions, mass and center of gravity, drivetrain geometry, motor specifications, electrical limits, measured motion constraints, localization sensors, mechanism envelopes, and software/field assumptions. Profiles autosave in the current browser and can be exported/imported as JSON. Unknown values remain blank rather than being guessed.
+## Important limitations
 
-The settings page currently stores the configuration locally; the route sketcher does not yet consume these values for collision checking or trajectory generation. That integration is a separate next step.
+This is still an early planning aid, not a validated trajectory generator or full physics simulator:
+- Field element locations are approximate and must be replaced with official dimensioned CAD coordinates.
+- The clearance check treats the robot as a conservative circle derived from its rectangular footprint. It samples straight waypoint segments and does not model heading-dependent swept geometry, bumpers/mechanism deployment states, or exact obstacle shapes.
+- Route timing is a simplified start/stop estimate. It does not implement full swerve/differential/mecanum kinematics, path curvature constraints, voltage/current simulation, wheel slip, battery sag, mechanism sequencing, localization uncertainty, or controller dynamics.
+- The planner does not export PathPlanner/Choreo paths or robot code yet.
+
+Use these results to find obviously bad sketches, not to certify an autonomous. Validate paths in official field CAD, robot simulation, and supervised practice.
 
 ## 2025 archive
 
@@ -34,4 +44,4 @@ The previous REEFSCAPE simulator remains available at [reefscape.html](./reefsca
 
 ## Development
 
-The site is static HTML, CSS, and JavaScript. Open `index.html` through a local static server or host it on a static web host. The 2025 archive uses the bundled Three.js library.
+The site is static HTML, CSS, and JavaScript. Open \`index.html\` through a local static server or host it on a static web host. The 2025 archive uses the bundled Three.js library.
