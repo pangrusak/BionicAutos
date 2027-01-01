@@ -53,6 +53,7 @@ const groups=[
 ['maxAngularSpeedRadS','Maximum angular speed','number','rad/s','', 'Maximum tested yaw rate.'],
 ['maxAngularAccelRadS2','Maximum angular acceleration','number','rad/s²','', 'Tested yaw acceleration.'],
 ['maxCentripetalAccelMps2','Maximum centripetal acceleration','number','m/s²','', 'Optional tested lateral acceleration limit.'],
+['bumpSpeedCapMps','BUMP crossing speed cap','number','m/s','', 'Planner speed cap while the robot footprint overlaps a BUMP. Start conservatively and tune from practice testing.'],
 ['pathMaxSpeedMps','Planner path speed cap','number','m/s','', 'Software cap. Keep at or below measured safe speed.'],
 ['pathMaxAccelMps2','Planner acceleration cap','number','m/s²','', 'Software cap. Keep at or below tested acceleration.'],
 ['pathMaxDecelMps2','Planner deceleration cap','number','m/s²','', 'Software cap.'],
