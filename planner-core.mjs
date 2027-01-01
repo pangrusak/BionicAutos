@@ -46,11 +46,11 @@ function pathGeometry(points) {
 function robotModel(v,intakeDeployed=false) {
   const length=positive(v.lengthM),width=positive(v.widthM);if(!length||!width)return null;
   const extension=intakeDeployed?(positive(v.intakeDeployedLengthM)||0):0;
-  return {halfL:length/2+extension,halfW:width/2,length,width,intakeDeployed};
+  return {frontHalf:length/2+extension,rearHalf:length/2,halfW:width/2,length,width,intakeDeployed};
 }
 function cornersAt(p,heading,robot) {
   const c=Math.cos(heading),s=Math.sin(heading),out=[];
-  for(const [x,y] of [[-robot.halfL,-robot.halfW],[robot.halfL,-robot.halfW],[robot.halfL,robot.halfW],[-robot.halfL,robot.halfW]])out.push({x:p.x+x*c-y*s,y:p.y+x*s+y*c});
+  for(const [x,y] of [[-robot.rearHalf,-robot.halfW],[robot.frontHalf,-robot.halfW],[robot.frontHalf,robot.halfW],[-robot.rearHalf,robot.halfW]])out.push({x:p.x+x*c-y*s,y:p.y+x*s+y*c});
   return out;
 }
 function polygonsIntersect(a,b) {
@@ -85,12 +85,12 @@ function driveLimits(v) {
     const theoretical=rpm/ratio*Math.PI*wheel/60,cruise=Math.min(positive(v.pathMaxSpeedMps)||positive(v.measuredMaxSpeedMps)||theoretical,theoretical)*0.5;
     const motorRpm=cruise/(Math.PI*wheel)*60*ratio,speedFraction=Math.max(0,1-motorRpm/rpm),currentFraction=Math.min(1,motorLimit/stallCurrent);
     const torque=stallTorque*Math.min(speedFraction,currentFraction),force=torque*ratio*eff*controllerEff/(wheel/2)*motorCount;
-    estimatedCurrent=motorLimit*currentFraction*motorCount;
+    estimatedCurrent=motorLimit*motorCount;
     const nominal=positive(v.nominalVoltageV)||12,resistance=Number(v.batteryResistanceOhm)>0?Number(v.batteryResistanceOhm):0;
     loadedVoltage=Math.max(positive(v.minOperatingVoltageV)||6,nominal-resistance*estimatedCurrent);
     motorA=force/mass*Math.min(1,loadedVoltage/nominal);
   }
-  const candidates=[tractionA,motorA,measuredA].filter(x=>x&&Number.isFinite(x));
+  const candidates=[tractionA,tipA,motorA,measuredA].filter(x=>x&&Number.isFinite(x));
   return {mass,tractionA,tipA,motorA,accel:candidates.length?Math.min(...candidates):null,estimatedCurrent,loadedVoltage};
 }
 function speedCaps(samples,v,limits) {
@@ -100,23 +100,23 @@ function speedCaps(samples,v,limits) {
   const omega=positive(v.pathMaxAngularSpeedRadS)||positive(v.maxAngularSpeedRadS)||Infinity;
   const lateral=positive(v.maxCentripetalAccelMps2)||limits.tractionA||Infinity;
   const radius=moduleRadius(v),swerve=v.driveType==='swerve';
-  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/Math.hypot(1,k*radius))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
+  for(let i=0;i<samples.length;i++){const p=samples[i];let cap=speedCap,k=Math.abs(p.curvature);if(k>1e-5){cap=Math.min(cap,Math.sqrt(lateral/k),omega/k);if(swerve&&radius)cap=Math.min(cap,speedCap/(1+k*radius));if(v.driveType==='differential'&&positive(v.trackWidthM))cap=Math.min(cap,speedCap/(1+k*positive(v.trackWidthM)/2))}if(Number.isFinite(alpha)&&samples.length>2){const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)],ds=b.s-a.s,dk=ds>1e-6?Math.abs(b.curvature-a.curvature)/ds:0;if(dk>1e-5)cap=Math.min(cap,Math.sqrt(alpha/dk))}p.speedLimit=Number.isFinite(cap)?Math.max(0,cap):0}
 }
 function parameterize(samples,v,limits) {
   const n=samples.length;if(n<2)return {time:0,peak:0,maxAlpha:0};
-  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel;
+  const accel=positive(v.pathMaxAccelMps2)||limits.accel||Infinity,decel=positive(v.pathMaxDecelMps2)||positive(v.maxDecelerationMps2)||accel,alpha=positive(v.pathMaxAngularAccelRadS2)||positive(v.maxAngularAccelRadS2)||Infinity;
   const speeds=samples.map(p=>p.speedLimit);speeds[0]=0;speeds[n-1]=0;
   if(!Number.isFinite(accel)||!Number.isFinite(decel)||Math.max(...speeds)<=1e-6)return {time:null,peak:Math.max(...speeds),maxAlpha:0};
-  for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s;speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i-1]**2+2*accel*ds)))}
-  for(let i=n-2;i>=0;i--){const ds=samples[i+1].s-samples[i].s;speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i+1]**2+2*decel*ds)))}
+  for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s,k=Math.max(Math.abs(samples[i].curvature),Math.abs(samples[i-1].curvature)),a=Math.min(accel,k>1e-6?alpha/k:Infinity);speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i-1]**2+2*a*ds)))}
+  for(let i=n-2;i>=0;i--){const ds=samples[i+1].s-samples[i].s,k=Math.max(Math.abs(samples[i].curvature),Math.abs(samples[i+1].curvature)),a=Math.min(decel,k>1e-6?alpha/k:Infinity);speeds[i]=Math.min(speeds[i],Math.sqrt(Math.max(0,speeds[i+1]**2+2*a*ds)))}
   let time=0,maxAlpha=0;
   for(let i=1;i<n;i++){const ds=samples[i].s-samples[i-1].s,avg=(speeds[i]+speeds[i-1])/2,dt=avg>1e-6?ds/avg:0;samples[i].velocity=speeds[i];samples[i].time=time+dt;const w0=samples[i-1].curvature*speeds[i-1],w1=samples[i].curvature*speeds[i];if(dt>1e-6)maxAlpha=Math.max(maxAlpha,Math.abs(w1-w0)/dt);time+=dt}
   samples[0].velocity=0;samples[0].time=0;return {time,peak:Math.max(...speeds),maxAlpha};
 }
 export function planRoute({config={},points=[],intakeDeployed=false,obstacles=FIELD_OBSTACLES}={}) {
   const clean=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),robot=robotModel(config,intakeDeployed);
-  if(clean.length<2)return {valid:false,error:'Place a start and at least one waypoint.'};
   if(!robot)return {valid:false,error:'Set robot length and width in Robot Settings first.'};
+  if(clean.length<2)return {valid:false,error:'Place a start and at least one waypoint.',robot};
   const geometry=pathGeometry(clean),limits=driveLimits(config);speedCaps(geometry.samples,config,limits);
   const motion=parameterize(geometry.samples,config,limits),collision=collisionCheck(geometry.samples,robot,obstacles);
   const warnings=[];
