@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planRoute, trajectoryCsv, getFieldModel } from './planner-core.mjs';
+import { planRoute, trajectoryCsv, trajectoryJson, trajectoryJava, pathPlannerPath, getFieldModel } from './planner-core.mjs';
 
 const baseConfig={
   name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,heightM:0.5,
@@ -140,4 +140,35 @@ test('uses CAD polygon terrain for bump speed caps',()=>{
   assert.equal(result.collision.clear,true);
   assert.ok(result.collision.terrain.includes('CAD-derived BUMP'));
   assert.ok(result.motion.peak<=1.01);
+});
+
+test('uses CAD vertical extents to distinguish overhead geometry from robot-height obstacles',()=>{
+  const field=getFieldModel('andymark').field,points=[{x:1.2,y:4},{x:2.4,y:4}];
+  const overhead={name:'Overhead beam',polygon:[{x:1.75,y:3.55},{x:1.95,y:3.55},{x:1.95,y:4.45},{x:1.75,y:4.45}],zMin:1.2,zMax:1.5};
+  const low={...overhead,name:'Low rail',zMin:.1,zMax:.3};
+  const clear=planRoute({config:baseConfig,points,field,obstacles:[overhead]});
+  const blocked=planRoute({config:baseConfig,points,field,obstacles:[low]});
+  assert.equal(clear.collision.clear,true);
+  assert.ok(blocked.collision.obstacles.includes('Low rail'));
+});
+test('exports a valid PathPlanner 2025 path structure with Bézier controls',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4},{x:3.2,y:4.8}]});
+  const path=pathPlannerPath(result,baseConfig);
+  assert.equal(path.version,'2025.0');
+  assert.equal(path.waypoints.length,3);
+  assert.equal(path.waypoints[0].prevControl,null);
+  assert.ok(path.waypoints[0].nextControl);
+  assert.ok(path.waypoints[1].prevControl&&path.waypoints[1].nextControl);
+  assert.equal(path.waypoints[2].nextControl,null);
+  assert.equal(path.globalConstraints.maxVelocity,baseConfig.pathMaxSpeedMps);
+});
+test('exports machine-readable trajectory JSON and compilable Java source shape',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4}]});
+  const json=JSON.parse(trajectoryJson(result,baseConfig));
+  assert.equal(json.schema,'bionicautos.trajectory.v1');
+  assert.equal(json.states.length,result.points.length);
+  const java=trajectoryJava(result,baseConfig);
+  assert.match(java,/public final class BionicAutosTrajectory/);
+  assert.match(java,/public static final double\[\]\[\] STATES/);
+  assert.throws(()=>trajectoryJava(result,baseConfig,'not-valid'));
 });
