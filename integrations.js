@@ -45,7 +45,8 @@ $('#removeRobotCad').addEventListener('click',async()=>{
   await deleteRobotCad();importedRobotCad=null;robotCadParts.replaceChildren();
   $('#robotCadStatus').textContent='No robot CAD loaded';$('#robotCadSummary').textContent='Removed from this browser.';
 });
-\nfunction codeDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('bionicautos-code-links',1);req.onupgradeneeded=()=>req.result.createObjectStore('links');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+
+function codeDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('bionicautos-code-links',1);req.onupgradeneeded=()=>req.result.createObjectStore('links');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveDirectory(handle){const db=await codeDb();return new Promise((resolve,reject)=>{const tx=db.transaction('links','readwrite');tx.objectStore('links').put(handle,'robot-source-folder');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
 async function readDirectory(){const db=await codeDb();return new Promise((resolve,reject)=>{const req=db.transaction('links').objectStore('links').get('robot-source-folder');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
 const perimeter=()=>getFieldModel($('#cadPerimeter').value),fmt=n=>Number(n).toFixed(2);
