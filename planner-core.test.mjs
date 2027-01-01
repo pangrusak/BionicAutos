@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planRoute } from './planner-core.mjs';
+import { planRoute, trajectoryCsv } from './planner-core.mjs';
 
 const baseConfig={
   name:'Test robot',driveType:'swerve',massKg:55,lengthM:0.8,widthM:0.8,heightM:0.5,
@@ -91,4 +91,14 @@ test('inflates collision clearance using localization uncertainty',()=>{
   assert.equal(nominal.collision.clear,true);
   assert.equal(uncertain.collision.clear,false);
   assert.ok(uncertain.robot.uncertaintyMargin>0.2);
+});
+
+test('exports sampled timed states as a machine-readable CSV',()=>{
+  const result=planRoute({config:baseConfig,points:[{x:1.2,y:4},{x:2.4,y:4}]});
+  const csv=trajectoryCsv(result);
+  const lines=csv.trim().split('\n');
+  assert.equal(lines[0],'time_s,x_m,y_m,heading_rad,velocity_mps,curvature_per_m,omega_rad_s');
+  assert.equal(lines.length,result.points.length+1);
+  assert.match(lines[1],/^0\.000000,/);
+  assert.throws(()=>trajectoryCsv({...result,collision:{clear:false}}));
 });
