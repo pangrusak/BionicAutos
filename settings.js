@@ -87,7 +87,9 @@ const groups=[
 ['mechanismNotes','Mechanism details','text','','','List subsystem limits, interlocks, and required action sequencing.']]},
 {title:'Software and field assumptions',desc:'Record the coordinate conventions and software constraints used by the planner.',fields:[
 ['robotFrontConvention','Robot +X direction','select','','','Coordinate convention for robot-relative axes.',[['','Select convention'],['front','Toward robot front'],['other','Other (document in notes)']]],
-['fieldOrigin','Field coordinate origin','select','','','Coordinate origin used by paths.',[['','Select origin'],['blue','Blue alliance field corner'],['center','Field center'],['custom','Custom (document in notes)']]],
+['fieldOrigin','Field coordinate origin','select','','','Export origin. The planner canvas always uses FIRST AprilTag coordinates.',[['','FIRST AprilTag origin'],['blue','FIRST AprilTag origin'],['center','Field center'],['custom','Custom offset below']]],
+['fieldOriginOffsetXM','Custom origin X offset','number','m','', 'Offset from the FIRST AprilTag origin, positive toward Red. Used only with Custom origin.'],
+['fieldOriginOffsetYM','Custom origin Y offset','number','m','', 'Offset from the FIRST AprilTag origin, positive away from the scoring table. Used only with Custom origin.'],
 ['fieldPerimeterType','Event field perimeter','select','','','Choose the perimeter actually installed at your event. NE FIRST commonly uses AndyMark; confirm with the event field.',[['','Default to AndyMark'],['andymark','AndyMark perimeter'],['welded','Welded perimeter']]],
 ['fieldLengthM','Field length','number','m','', 'Use official season field dimensions.'],
 ['fieldWidthM','Field width','number','m','', 'Use official season field dimensions.'],
