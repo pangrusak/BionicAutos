@@ -178,6 +178,7 @@ test('exports named mechanism commands as PathPlanner event markers',()=>{
   const path=pathPlannerPath(result,baseConfig, getFieldModel('andymark').field,[{name:'DeployIntake',waypointRelativePos:1}]);
   assert.equal(path.eventMarkers.length,1);
   assert.equal(path.eventMarkers[0].name,'DeployIntake');
-  assert.equal(path.eventMarkers[0].command.type,'named');
-  assert.equal(path.eventMarkers[0].command.data.name,'DeployIntake');
+  assert.equal(path.eventMarkers[0].command.type,'sequential');
+  assert.equal(path.eventMarkers[0].command.data.commands[0].type,'named');
+  assert.equal(path.eventMarkers[0].command.data.commands[0].data.name,'DeployIntake');
 });
