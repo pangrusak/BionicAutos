@@ -20,5 +20,6 @@ jobs:
       - run: node --input-type=module --check < integrations.js
       - run: node --input-type=module --check < robot-code-parser.mjs
       - run: node --input-type=module --check < cad-import-worker.js
+      - run: node --input-type=module --check < robot-cad-import-worker.js
       - run: node --input-type=module --check < field-geometry.mjs
       - run: node --check settings.js
